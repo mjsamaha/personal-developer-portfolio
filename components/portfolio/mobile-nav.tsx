@@ -13,9 +13,14 @@ import {
 } from "@/components/ui/sheet";
 import type { SectionNavItem } from "@/lib/portfolio/nav";
 
-export function MobileNav({ sections }: { sections: SectionNavItem[] }) {
+type MobileNavProps = {
+  sections: SectionNavItem[];
+  currentId: SectionNavItem["id"] | null;
+};
+
+export function MobileNav({ sections, currentId }: MobileNavProps) {
   const [open, setOpen] = useState(false);
-  const pendingId = useRef<string | null>(null);
+  const pendingId = useRef<SectionNavItem["id"] | null>(null);
 
   // The sheet locks page scroll while open, so jump to the section once it has finished closing.
   function onOpenChangeComplete(isOpen: boolean) {
@@ -24,8 +29,7 @@ export function MobileNav({ sections }: { sections: SectionNavItem[] }) {
       return;
     }
     pendingId.current = null;
-    document.getElementById(id)?.scrollIntoView();
-    history.replaceState(null, "", `#${id}`);
+    window.location.hash = id;
   }
 
   return (
@@ -51,9 +55,15 @@ export function MobileNav({ sections }: { sections: SectionNavItem[] }) {
                 pendingId.current = section.id;
                 setOpen(false);
               }}
+              aria-current={currentId === section.id ? "location" : undefined}
               className="flex min-h-10 items-center rounded-lg px-3 text-base hover:bg-muted"
             >
               {section.label}
+              {currentId === section.id ? (
+                <span aria-hidden="true" className="ml-2 text-sm leading-none">
+                  •
+                </span>
+              ) : null}
             </a>
           ))}
         </nav>

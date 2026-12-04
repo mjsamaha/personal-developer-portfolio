@@ -6,13 +6,13 @@
 
 ## Summary
 
-Recompose the published portfolio around an editorial hero, original chart/flight/signal line art, and a shared navy design system. Preserve the existing published reads and full content; give the hero a concise bio excerpt, up to three published skills, and actions only to rendered destinations. Derive home sections and navigation from the same ordered registrations. Keep the hero and sections server-rendered, use native scrolling and a small navigation enhancement, and add no runtime dependencies. The approved photography policy change requires a separate constitution amendment before activation.
+Build on the published, server-rendered portfolio and shared navy theme. Adopt all seven required sources in distinct roles, using only individual official components and necessary runtime imports. Keep shadcn/ui as the foundation, retain native anchors and existing sign-in controls, and isolate enhancements to the public homepage. The GSAP underline is interim, not evidence that the revised motion scope is complete.
 
 ## Technical Context
 
 **Language/Version**: TypeScript 5 (strict), Node.js 22+, React/React DOM 19.3.0.
 
-**Primary Dependencies**: Next.js 16.4.6 App Router with Cache Components, Tailwind 4.3.3, shadcn/Base UI, Convex, Clerk, React Markdown/remark-gfm. Reuse existing Geist fonts and CSS motion; no additions.
+**Primary Dependencies**: Next.js 16.4.6 App Router with Cache Components, React 19.3, Tailwind 4.3, shadcn/Base UI, Convex, Clerk, and the existing Markdown stack. Planned additions/configuration: individual Magic UI, Aceternity UI, React Bits, and Motion Primitives components, GSAP ScrollTrigger, Lenis, and Lottie. Pin or record exact resolved versions and registry revisions only after the [research gates](./research.md) pass.
 
 **Storage**: Existing Convex content and publication state only. No schema, query contract, index, migration, or media change.
 
@@ -24,7 +24,7 @@ Recompose the published portfolio around an editorial hero, original chart/fligh
 
 **Performance Goals**: Main content visible within 2.5 s, CLS below 0.1, and neither metric more than 10% worse than baseline on the same mid-range mobile/4G profile.
 
-**Constraints**: Published-only, server-rendered content; one shared dark theme; native scroll; preserve the full bio, contact safety, section data, and admin workflows. Read the repo-installed Next App Router caching and server/client guides before changing app code.
+**Constraints**: Server-render published content and links independently of effects. Use wheel/trackpad smoothing only; keep touch, keyboard, focus scrolling, anchors, Back/Forward, find-in-page, and assistive navigation native. Preserve reduced-motion and forced-colour behavior, the full bio, contact safety, section data, and admin workflows. Read the installed Next.js server/client and caching guides before editing.
 
 **Scale/Scope**: One public home route, its loading and empty states, shared theme, and existing sections/header/footer. No additional content modules or admin screens.
 
@@ -36,11 +36,11 @@ Recompose the published portfolio around an editorial hero, original chart/fligh
 | --- | --- | --- |
 | I–II: Admin security and published-only | Pass: no authorization or publication changes planned. | Pass: existing queries, admin checks and auditing untouched; tests and fixture checks verify no draft/review/archive leakage. |
 | III–IV: Media and typed schema | Pass: no new data or imagery sources. | Pass: original decorative SVG is not content media; no storage or API changes; existing result types feed the presentation. |
-| V: Minimal/modular | Pass: reuse the public route and existing UI stack. | Pass: no dependencies or duplicate systems; reuse token mappings, Markdown, section wrapper, and Sheet. |
-| VI: Frontend and accessibility | Conditional: minimal motion and the shared dark theme remain; photos on navy conflict with an explicit rule. | Design passes for the graphite-to-navy UI and graphical-only hero. **Blocked for implementation of the photography exception until an amendment to Principle VI is merged in its own PR.** Allow only plain navy page surfaces behind photos, not accent or tinted overlays; keep neutral placeholders. Refresh the design system and validate public/admin contrast. |
+| V: Minimal/modular | Conditional: each requested source needs a concrete, separate purpose. | One owner per effect; reuse shared tokens, Markdown, the section wrapper, and Sheet. No full collections or redundant runtimes. |
+| VI and Technology Constraints | **Failed for conflicting implementation**: the motion stack and navy photography exception are not authorized by the current constitution. | **Still blocked** for affected changes until applicable amendments merge separately under Governance. No parallax, pinning, autoplay loops, or scroll hijacking. Keep photography surfaces compliant and retain minimal motion, shadcn/ui, accessibility and reduced-motion requirements. |
 | VII: Tests, documentation, and governance | Pass for planning: acceptance criteria and clarification already exist. | Pass for planning: preserve current rendering and SEO behavior, record validation and update the design decision log. Tasks and analysis follow; do not treat this plan as authority to bypass the amendment. |
 
-No amendment is needed for additional fonts, motion engines, or component libraries because none is adopted. A narrow design-document change describes the original decorative art and short accent; it does not relax the constitution's minimal-motion rule. The separate photography amendment is a delivery prerequisite for the full spec even though 009 builds no photo components.
+Planning may identify how to clear these gates; it does not clear them. Before affected implementation, verify merged governance covering the additional engines and the separate photography policy, as applicable. Amend the design-system rules for individually sourced effects in the implementation change. Under FR-045, only verified, unblocked slices may ship separately; full sign-off remains pending. Record failed checks and any owner-approved omission under FR-044. Owner approval is not a constitutional waiver.
 
 ## Project Structure
 
@@ -67,6 +67,7 @@ app/
     └── loading.tsx                # Matching loading state
 components/portfolio/
 ├── profile-intro.tsx              # Hero, original inline artwork, and existing bio
+├── effects/                       # Planned narrow public-only effect components and scroll lifecycle
 ├── markdown-content.tsx          # Shared safe Markdown; public excerpt/heading treatment and hover token
 ├── portfolio-section.tsx          # Common section headings, spacing and anchor offset
 ├── entry.tsx                     # Shared entry typography/spacing
@@ -82,12 +83,14 @@ components/portfolio/
 lib/portfolio/
 ├── nav.ts                        # Visibility, order and action targets
 └── hero-content.ts               # Pure presentation rules where testable independently
+package.json                      # Only vetted runtime dependencies
+package-lock.json                 # Resolved dependency graph
 tests/unit/portfolio/
 ├── nav.test.ts
 └── hero-content.test.ts
 docs/
 ├── Design System.md              # Palette, contrast, layout, motifs and motion
-└── Tech Stack.md                 # Record decision to add no motion dependencies
+└── Tech Stack.md                 # Record adopted and deferred motion/component libraries
 .specify/memory/constitution.md    # Separate governance PR only; no edit in this plan
 ```
 
@@ -95,13 +98,14 @@ docs/
 
 ## Delivery Sequence
 
-1. **Governance and baseline:** Obtain the separate photo-rule amendment, log the design decision, and capture the pre-change production performance/accessibility baseline before UI edits. Review the [audit and design decisions](./research.md).
-2. **Foundation and hero:** Update global tokens and documentation; compose the hero, complete bio, original static art, and short CSS accent from existing content. Preserve empty/loading paths.
-3. **Sections and navigation:** Reuse the section wrapper and entries; derive both anchors and hero actions from one ordered list. Set a single `aria-current="location"` per nav surface and a non-colour cue; preserve normal fragment history and mobile focus management.
-4. **Verification:** Check the [public contract](./contracts/public-home.md) using the [quickstart](./quickstart.md), including content fixtures, the sample extension exercise, and admin workflows before release.
+1. **Governance and baseline:** Track motion and photography approvals separately. Verify a matched baseline before claiming performance results. Review the [audit and role map](./research.md).
+2. **Provenance and compatibility:** Confirm each selected official component or package, license, dependency graph, and framework compatibility before adding it. Record evidence or block that integration; do not install namesake packages.
+3. **Hero and shared controls:** Keep existing server content and native navigation. Layer effects in narrow client boundaries; replace duplicate underline animation rather than layering it alongside the new motion. Keep the current-location cue and Sheet focus behavior independent of animation.
+4. **Scroll and verification:** Integrate wheel smoothing and decorative scroll progress only after governance approval; validate native interactions before adding further polish. Use the [public contract](./contracts/public-home.md) and [quickstart](./quickstart.md) for all release checks.
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 | --- | --- | --- |
 | Current Principle VI forbids dark blue behind photographs. | FR-011 explicitly permits the plain navy page background; the constitution, not this plan, must grant the exception. | A charcoal photo backing remains valid under current rules but does not deliver the clarified policy. No other photography rules change. |
+| Technology Constraints name Motion.dev for animation. | FR-040 requires GSAP, Lenis and Lottie for separate jobs; an amendment must authorize their use. | CSS and Motion alone are the compliant fallback for a verified partial release, not fulfillment of the revised seven-library scope. |

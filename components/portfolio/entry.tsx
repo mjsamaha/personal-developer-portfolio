@@ -22,9 +22,13 @@ type EntryCardProps = {
 // One shared card for experience, education, certification and skill-group entries.
 export function EntryCard({ title, subtitle, meta, children }: EntryCardProps) {
   return (
-    <Card className="[--card-spacing:--spacing(6)]">
+    <Card className="min-w-0 [--card-spacing:--spacing(6)]">
       <CardHeader>
-        <CardTitle role="heading" aria-level={3} className="text-xl leading-[1.35] font-semibold">
+        <CardTitle
+          role="heading"
+          aria-level={3}
+          className="text-xl leading-[1.35] font-semibold [overflow-wrap:anywhere]"
+        >
           {title}
         </CardTitle>
         {subtitle ? <CardDescription className="text-base">{subtitle}</CardDescription> : null}

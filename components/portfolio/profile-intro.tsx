@@ -1,5 +1,6 @@
 import { MapPin } from "lucide-react";
 import { ExternalLink } from "@/components/portfolio/external-link";
+import { HeroUnderline } from "@/components/portfolio/hero-underline";
 import { MarkdownContent } from "@/components/portfolio/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -165,10 +166,7 @@ export function ProfileIntro({
               >
                 {profile.displayName}
               </h1>
-              <span
-                aria-hidden="true"
-                className="hero-rule block h-0.5 w-14 rounded-full bg-highlight"
-              />
+              <HeroUnderline />
               <p className="text-xl leading-[1.35] text-pretty [overflow-wrap:anywhere] md:text-2xl">
                 {profile.headline}
               </p>

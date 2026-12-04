@@ -1,5 +1,4 @@
-import { MobileNav } from "@/components/portfolio/mobile-nav";
-import { buttonVariants } from "@/components/ui/button";
+import { SectionNav } from "@/components/portfolio/section-nav";
 import type { SectionNavItem } from "@/lib/portfolio/nav";
 
 type SiteHeaderProps = {
@@ -25,20 +24,7 @@ export function SiteHeader({ name, sections }: SiteHeaderProps) {
         </a>
 
         {sections.length > 0 ? (
-          <>
-            <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
-              {sections.map((section) => (
-                <a
-                  key={section.id}
-                  href={`#${section.id}`}
-                  className={buttonVariants({ variant: "ghost" })}
-                >
-                  {section.label}
-                </a>
-              ))}
-            </nav>
-            <MobileNav sections={sections} />
-          </>
+          <SectionNav sections={sections} />
         ) : null}
       </div>
     </header>

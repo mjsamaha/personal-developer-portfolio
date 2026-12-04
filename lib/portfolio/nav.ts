@@ -1,24 +1,20 @@
-export type SectionNavItem = { id: string; label: string };
-
-type SectionNavInput = {
-  experiences: readonly unknown[];
-  education: readonly unknown[];
-  skills: readonly unknown[];
-  certifications: readonly unknown[];
-  hasContact: boolean;
-};
+export type SectionId = "experience" | "education" | "skills" | "certifications" | "contact";
+export type SectionNavItem = { id: SectionId; label: string };
+export type SectionRegistration = SectionNavItem & { visible: boolean };
 
 // Only sections that will actually render get a nav entry, in page order.
-export function buildSectionNav(input: SectionNavInput): SectionNavItem[] {
-  const items: Array<SectionNavItem | false> = [
-    input.experiences.length > 0 && { id: "experience", label: "Experience" },
-    input.education.length > 0 && { id: "education", label: "Education" },
-    input.skills.length > 0 && { id: "skills", label: "Skills" },
-    input.certifications.length > 0 && { id: "certifications", label: "Certifications" },
-    input.hasContact && { id: "contact", label: "Contact" },
-  ];
+export function buildSectionNav(sections: readonly SectionRegistration[]): SectionNavItem[] {
+  const visible = sections.filter((section) => section.visible);
+  const seen = new Set<string>();
 
-  return items.filter((item): item is SectionNavItem => item !== false);
+  for (const section of visible) {
+    if (seen.has(section.id)) {
+      throw new Error(`Duplicate section id: ${section.id}`);
+    }
+    seen.add(section.id);
+  }
+
+  return visible.map(({ id, label }) => ({ id, label }));
 }
 
 export type HeroAction = { label: string; href: string };

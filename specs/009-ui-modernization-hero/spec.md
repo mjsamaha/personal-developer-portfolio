@@ -14,6 +14,18 @@
 
 - Q: Under a navy background, where do photographs sit? → A: Directly on the navy background; amend the "no blue behind photos" rule (FR-011).
 - Q: Should the hero include a photograph or portrait? → A: No; purely graphical motifs using existing content only, no new data fields (FR-018).
+- Q: If a required effect is blocked by a failed check or an unapproved project rule, should the rest of the modernization ship first? → A: Verified, unblocked improvements may ship separately; withhold the blocked change and full feature sign-off.
+- Q: Which scrolling inputs should get the smoothing effect on the public homepage? → A: Smooth wheel and trackpad scrolling only; keep touch, keyboard, and browser navigation native.
+- Q: Should the shadcn/ui requirement preserve existing native links and third-party sign-in controls? → A: Yes. Use shadcn/ui for shared application controls; preserve native links and provider-managed sign-in controls.
+
+### Revision 2026-12-04 — library adoption and ShadCN-first
+
+The owner revised the scope: the named animation and component libraries are no longer optional candidates. This revision supersedes the earlier "selective/deferred" interpretation and the interim GSAP-only slice.
+
+- Q: Are the named libraries candidates or requirements? → A: Requirements. Magic UI, Aceternity UI, React Bits, Motion Primitives, GSAP, Lenis, and Lottie MUST each be adopted for a defined role (FR-036 to FR-043). A library may be dropped only if it fails the compatibility, accessibility, or native-scrolling checks, and the failure is recorded and approved by the owner (FR-044).
+- Q: What remains the component foundation? → A: shadcn/ui for shared application controls, as scoped in FR-036. Other libraries add effects without replacing controls (FR-036, FR-037).
+- Q: How are the collections brought in? → A: Only individual components or effects, from each library's official source, restyled to the shared design tokens. Never a whole collection, and never an unofficial package that only shares the library's name (FR-004, FR-038).
+- Q: How do effects follow the theme? → A: Every imported effect uses the shared navy tokens. Library default palettes, purple gradients, heavy glow, and glassmorphism are removed (FR-039).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -33,6 +45,7 @@ A visitor (recruiter, hiring manager, fellow engineer) opens the portfolio home 
 4. **Given** a call to action's destination does not exist (no published content for it), **When** the hero renders, **Then** that call to action is not shown, and no link in the hero leads to a missing destination.
 5. **Given** the profile has no location or no links, **When** the hero renders, **Then** the layout remains balanced with no empty labels, placeholder text, or invented values.
 6. **Given** the visitor's system requests reduced motion, **When** the hero renders, **Then** all non-essential animation (animated text, animated backgrounds, entrance effects) is disabled or replaced by a static equivalent and all content is immediately visible and readable.
+7. **Given** motion is allowed, **When** the hero renders, **Then** its animated text, background effect, and vector motif play once or subtly, use only the shared navy/blue/cyan tokens, and never hide, delay, or overlap the name, headline, introduction, or calls to action.
 
 ---
 
@@ -50,6 +63,8 @@ A visitor browsing the whole home page (hero, experience, education, skills, cer
 2. **Given** any text/background pairing on the public site, **When** contrast is measured, **Then** body text meets at least 4.5:1 and large text and essential UI elements meet at least 3:1.
 3. **Given** a keyboard user tabs through the page, **When** each interactive element receives focus, **Then** a clearly visible focus indicator appears and the tab order follows the visual order.
 4. **Given** existing sections (experience, education, skills, certifications, contact, footer), **When** viewed after the change, **Then** they display the same published content as before, re-composed for the new hierarchy, spacing, and typography, with no loss of information.
+5. **Given** an application-owned button, badge, card, menu, or form control, **When** it is inspected, **Then** it uses the shared component foundation and tokens, and any added effect decorates it without changing its behaviour, label, or focus indicator. Existing native links and provider-managed sign-in controls retain their behaviour.
+6. **Given** motion is allowed, **When** a visitor scrolls with a wheel or trackpad, **Then** smoothing works consistently across sections. Touch and keyboard scrolling, anchor jumps, find-in-page, and Back/Forward retain their native behavior.
 
 ---
 
@@ -113,6 +128,8 @@ The administrator signs in and manages profile, experience, education, skills, a
 - **Anchor links and keyboard scrolling with smooth scrolling enabled**: in-page anchors, browser back/forward, Page Up/Down, Space, and find-in-page continue to work normally and land on the correct section.
 - **Ultra-wide and very narrow viewports (≥2560 px, ≤320 px)**: compositions remain balanced; no horizontal scrolling.
 - **High-contrast / forced-colours modes**: text, focus indicators, and controls stay visible.
+- **An effect or animation library fails to load or errors**: the page shows the same content and controls as with JavaScript disabled; no blank areas, stuck invisible content, or broken navigation.
+- **Several effects in one viewport**: at most one prominent background effect is visible at a time, so effects do not compete with each other or with the content.
 
 ## Requirements *(mandatory)*
 
@@ -121,8 +138,8 @@ The administrator signs in and manages profile, experience, education, skills, a
 **Discovery and audit**
 
 - **FR-001**: Before any change, the work MUST produce a recorded audit of the existing public UI, admin-managed content available to the home page, current dependencies and their versions, and reusable components/conventions, plus a proposed design direction and the list of files/components to be modified.
-- **FR-002**: Every new third-party library or component source MUST have a written, concrete need and a confirmed compatibility check against the current framework and UI runtime versions before adoption; libraries without a demonstrated need MUST NOT be added.
-- **FR-003**: No two adopted libraries MAY serve the same purpose (e.g., two general animation engines or two smooth-scroll solutions); overlapping candidates MUST be resolved to one choice with the reason recorded.
+- **FR-002**: Before installation, the audit MUST record each required library's role (FR-040), its official source, and a confirmed compatibility check against the current framework and UI runtime versions.
+- **FR-003**: Each visual responsibility (e.g., animated text, scroll timelines, smooth scrolling, component transitions, background effects, vector animation) MUST have exactly one owning library, as assigned in FR-040. Where libraries overlap (e.g., Magic UI and React Bits both offer text animation), planning MUST assign the responsibility to one library and record why.
 - **FR-004**: Effects from external component collections MUST be brought in individually (only the specific components used), never as an entire collection.
 
 **Visual identity and design tokens**
@@ -163,8 +180,8 @@ The administrator signs in and manages profile, experience, education, skills, a
 
 - **FR-027**: Motion MUST be subtle and purposeful: entrance/reveal effects, hover/focus feedback, and scroll-linked effects MUST NOT delay access to content or obscure it.
 - **FR-028**: When the visitor requests reduced motion, all non-essential animation, including smooth scrolling and scroll-driven effects, MUST be disabled or replaced with static equivalents.
-- **FR-029**: If smooth scrolling is adopted, native scrolling behaviours (keyboard scrolling, in-page anchors, back/forward restoration, find-in-page, assistive technology) MUST continue to work, and scroll position MUST never be locked or hijacked.
-- **FR-030**: Lightweight vector animations, if used, MUST be decorative, small, non-looping by default or pausable, and hidden from assistive technology.
+- **FR-029**: Smooth scrolling on the public homepage MUST apply only to wheel and trackpad input. Touch and keyboard scrolling, focus-driven scrolling, in-page anchors, Back/Forward restoration, find-in-page, and assistive technology navigation MUST retain native behavior. Scroll position MUST NOT be locked or hijacked by an effect.
+- **FR-030**: Lightweight vector animations MUST be decorative, small, non-looping by default or pausable, and hidden from assistive technology.
 - **FR-031**: Interactive or animated parts MUST be isolated so that the rest of each page remains server-rendered and does not require client-side code to display content.
 
 **Preservation and governance**
@@ -174,14 +191,38 @@ The administrator signs in and manages profile, experience, education, skills, a
 - **FR-034**: The design system documentation MUST be updated in the same change to describe the new palette, typography, motion rules, motifs, and any adopted libraries; any rule this feature changes (palette, font family limit, single component library, motion limits, "no gradients/effects", photography surface) MUST be amended there with its rationale.
 - **FR-035**: Where this feature conflicts with a project constitution MUST rule (approved animation library, "motion MUST be minimal", colour/photography rules), the constitution MUST be amended through its governance process before implementation relies on the change.
 
+**Component foundation, required libraries, and theming**
+
+- **FR-036**: shadcn/ui MUST remain the foundation for shared application controls, including buttons, badges, cards, sheets/menus, inputs, and separators. Existing native links and provider-managed sign-in controls MUST retain their semantics and behaviour and need not be replaced. Library effects MAY decorate controls but MUST NOT replace them or duplicate an existing shadcn/ui component.
+- **FR-037**: Effects from external libraries MUST be added to the public site only. The admin portal inherits tokens (FR-033) but receives no decorative effects, smooth scrolling, or scroll-driven animation.
+- **FR-038**: Each library MUST be obtained from its official distribution (its documented registry, install command, or package), with the source recorded in the audit. Unofficial or unrelated packages that only share a library's name MUST NOT be installed.
+- **FR-039**: Every imported component or effect MUST be restyled to the shared design tokens (FR-005, FR-006). Library default colours, purple or rainbow gradients, heavy glow, and glassmorphism MUST be removed. Effects MUST meet the same contrast and focus-visibility rules as the rest of the site.
+- **FR-040**: The libraries MUST be adopted in the following roles, each used at least once in this feature where the role applies:
+
+  | Library | Role in this feature |
+  | --- | --- |
+  | Magic UI | Hero animated text or animated border accent, plus a marquee or highlight of published skills/technologies. Number tickers only for values computed from published content (FR-016). |
+  | Aceternity UI | One restrained hero or section background effect (e.g., spotlight or background beams) and, at most, a subtle hover/3D treatment on entry cards. Used sparingly. |
+  | React Bits | One subtle text or interactive-background effect not already owned by Magic UI, assigned per FR-003. |
+  | Motion Primitives | Reusable transitions for navigation (active-section indicator, mobile menu), card interactions, and in-view reveals. |
+  | GSAP | Scroll-triggered section transitions and any multi-step timeline (e.g., the hero motif drawing in). |
+  | Lenis | Wheel and trackpad smoothing only, integrated with GSAP scroll triggers and subject to FR-029. |
+  | Lottie | At least one lightweight vector animation where it adds meaning (e.g., a bird-flight, signal, or navigation motif), subject to FR-030. |
+
+- **FR-041**: Every library-driven effect MUST be disabled or replaced by a static equivalent when reduced motion is requested (FR-028). Smooth scrolling and scroll-triggered animation MUST be off entirely in that mode.
+- **FR-042**: Content MUST be visible and readable with JavaScript disabled or before any effect loads. Scroll-triggered and in-view reveals MUST NOT hide content in the initial render; they may only enhance content that is already visible.
+- **FR-043**: Effects MUST be reduced or removed on small viewports and when they would harm responsiveness, so that SC-002 and SC-003 still hold with all libraries in place.
+- **FR-044**: If a required library fails compatibility (FR-002), accessibility (FR-039, FR-041), or native-scrolling (FR-029) checks, it MUST NOT ship in a degraded form. The failure, the evidence, and the owner's approval to drop or replace it MUST be recorded in the design decision log.
+- **FR-045**: Verified, unblocked improvements MAY ship separately if they meet the requirements applicable to that release. A blocked change MUST remain out of the release. Full feature sign-off MUST wait until every blocker is cleared or the omission is approved and recorded; owner approval to omit a change does not waive a constitutional rule.
+
 ### Constraints & Governance Dependencies
 
 The current project rules restrict several things this feature asks for. Each item below must be resolved (amended or honoured) during planning:
 
 - **Palette**: the documented palette is a neutral charcoal with blue accents; it becomes a navy-based palette (design-system update).
 - **Typography**: the design system allows a single font family; a new pairing requires amending that rule.
-- **Component libraries**: the design system forbids a second component library; adopting effects from external collections must be framed as individual components layered on the existing foundation, with the rule amended accordingly.
-- **Animation library**: the constitution names one animation library; adding further engines (for scroll timelines, smooth scrolling, vector animations) requires an amendment and a recorded need per FR-002.
+- **Component libraries**: the design system forbids a second component library. Effects from Magic UI, Aceternity UI, React Bits, and Motion Primitives come in as individual components layered on shadcn/ui (FR-036), so this rule must be amended to permit them.
+- **Animation library**: the constitution names Motion.dev as the animation library. GSAP (scroll timelines), Lenis (smooth scrolling), and Lottie (vector animation) are additional engines with distinct roles (FR-040), so a constitution amendment is required before they ship (FR-035).
 - **Motion limits**: current rules prohibit parallax, autoplay, and scroll-jacking and require minimal motion; any scroll-driven storytelling or smooth scrolling must be reconciled with these rules (FR-027 to FR-029).
 - **Photography**: current rules forbid dark blue or accent behind or around photos; per FR-011 this is amended so photos may sit directly on the navy background (constitution Principle VI and design-system section 8/12 amendment).
 
@@ -209,7 +250,9 @@ No new stored entities. The feature consumes existing published content:
 - **SC-008**: 0 personal facts appear on the public page that are not present in published admin-managed content (verified by comparing rendered text to stored content).
 - **SC-009**: A new sample section can be added using the shared section pattern by touching only the new section and its navigation registration (no edits to other sections).
 - **SC-010**: In a design review, the owner confirms the result reads as a distinct, professionally art-directed portfolio (not a recoloured template) and that naval, bird/nature, and computer-science influences are perceptible but understated.
-- **SC-011**: Every adopted library has a recorded need and compatibility check, and no two adopted libraries serve the same purpose.
+- **SC-011**: All seven named libraries are in use in their assigned roles, or each omission has a recorded failed check and owner approval (FR-044). Every adopted library has a recorded official source and compatibility check, and each visual responsibility has exactly one owning library.
+- **SC-012**: 100% of shared application controls use the component foundation required by FR-036. Existing native links and provider-managed sign-in controls retain their behaviour. 0 imported effects use colours outside the shared token set.
+- **SC-013**: With JavaScript disabled, 100% of published text and links on the home page are visible and usable. With reduced motion requested, 0 library effects, smooth scrolling, or scroll-triggered animations run.
 
 ## Assumptions
 
@@ -217,7 +260,9 @@ No new stored entities. The feature consumes existing published content:
 - "Technical interests" in the hero are derived from published skills; the selection rule (e.g., first few by admin-defined order) is decided during planning.
 - One shared dark theme continues to serve both the public site and the admin portal; the admin portal inherits new tokens but is not redesigned.
 - Existing public section components are re-composed rather than rewritten from scratch where practical, preserving their content logic, link-safety rules, and published-only behaviour.
-- The specific libraries named in the request (Magic UI, Aceternity UI, React Bits, Motion Primitives, GSAP, Lenis, Lottie) are candidates; the final subset is decided in planning per FR-002 and FR-003. Any third-party animation or vector asset used must have a license compatible with a public personal site.
+- The named libraries (Magic UI, Aceternity UI, React Bits, Motion Primitives, GSAP, Lenis, Lottie) are required in the roles set by FR-040. Exact components, install mechanism, and overlap assignments are decided in planning. Any third-party animation or vector asset used must have a license compatible with a public personal site.
+- Several collections (e.g., Magic UI, Aceternity UI, React Bits, Motion Primitives) are distributed as copy-in source components rather than standalone npm packages, so "official source" (FR-038) means their documented registry or install instructions.
+- The interim GSAP-only hero underline already in the codebase is a starting point. It is reconciled with the FR-040 role map during planning rather than treated as the final adoption.
 - Navigation remains a single-page, in-page section navigation for now; dedicated routes for future modules (projects, photography, articles) are introduced by their own features.
 - Performance baselines (SC-003) are measured on the current production home page before changes begin.
 - Related features: Photography Portfolio (005), Project Showcase (003), and Articles (007) will consume the visual foundation and section pattern defined here.

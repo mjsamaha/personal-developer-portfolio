@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { fetchQuery } from "convex/nextjs";
 import { connection } from "next/server";
 import { api } from "@/convex/_generated/api";
@@ -13,7 +14,7 @@ import { SkillsSection } from "@/components/portfolio/skills-section";
 import { hasContactDetails, safeContactLinks } from "@/lib/portfolio/contact";
 import { toIsoDate } from "@/lib/portfolio/dates";
 import { hasPublishedContent } from "@/lib/portfolio/has-published-content";
-import { buildHeroActions, buildSectionNav } from "@/lib/portfolio/nav";
+import { buildHeroActions, buildSectionNav, type SectionRegistration } from "@/lib/portfolio/nav";
 
 async function fetchPublishedProfile() {
   await connection();
@@ -49,16 +50,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 function EmptyState() {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-3 p-6 text-center">
-      <h1 className="text-[2.5rem] leading-[1.1] font-semibold tracking-[-0.01em] md:text-5xl">
-        Nothing published yet
-      </h1>
-      <p className="max-w-prose text-muted-foreground">
-        Profile content is not published yet. Please check back soon.
-      </p>
+    <main className="flex min-h-svh flex-col justify-center">
+      <div className="mx-auto flex w-full max-w-5xl flex-col items-start gap-3 px-6 py-14">
+        <h1 className="text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.01em] text-balance sm:text-5xl">
+          Nothing published yet
+        </h1>
+        <p className="max-w-[60ch] leading-[1.65] text-muted-foreground">
+          Profile content is not published yet. Please check back soon.
+        </p>
+      </div>
     </main>
   );
 }
+
+type PageSectionRegistration = SectionRegistration & {
+  render: () => ReactNode;
+};
 
 export default async function HomePage() {
   const { profile, experiences, education, skills, certifications } =
@@ -75,7 +82,42 @@ export default async function HomePage() {
   const name = profile?.displayName ?? "Portfolio";
   const links = profile ? safeContactLinks(profile.links) : [];
   const hasContact = profile ? hasContactDetails(profile.email, profile.links) : false;
-  const sections = buildSectionNav({ experiences, education, skills, certifications, hasContact });
+  const sectionRegistrations: readonly PageSectionRegistration[] = [
+    {
+      id: "experience",
+      label: "Experience",
+      visible: experiences.length > 0,
+      render: () => <ExperienceSection entries={experiences} />,
+    },
+    {
+      id: "education",
+      label: "Education",
+      visible: education.length > 0,
+      render: () => <EducationSection entries={education} />,
+    },
+    {
+      id: "skills",
+      label: "Skills",
+      visible: skills.length > 0,
+      render: () => <SkillsSection skills={skills} />,
+    },
+    {
+      id: "certifications",
+      label: "Certifications",
+      visible: certifications.length > 0,
+      render: () => <CertificationsSection entries={certifications} today={today} />,
+    },
+    {
+      id: "contact",
+      label: "Contact",
+      visible: hasContact,
+      render: () => (profile ? <ContactSection email={profile.email} links={profile.links} /> : null),
+    },
+  ];
+  const sections = buildSectionNav(sectionRegistrations);
+  const renderedSections = sectionRegistrations
+    .filter((section) => section.visible)
+    .map((section) => section.render());
 
   return (
     <div id="top" className="flex min-h-svh flex-col">
@@ -91,11 +133,7 @@ export default async function HomePage() {
         ) : (
           <h1 className="sr-only">Portfolio</h1>
         )}
-        <ExperienceSection entries={experiences} />
-        <EducationSection entries={education} />
-        <SkillsSection skills={skills} />
-        <CertificationsSection entries={certifications} today={today} />
-        {profile ? <ContactSection email={profile.email} links={profile.links} /> : null}
+        {renderedSections}
       </main>
       <SiteFooter name={name} year={now.getUTCFullYear()} links={links} />
     </div>

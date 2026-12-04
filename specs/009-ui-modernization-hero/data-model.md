@@ -18,5 +18,6 @@ Existing draft/review/published/archived behavior and authentication stay unchan
 | Section registration | Unique stable `id`, visible `label`, position in the ordered page list, and a renderable section when visible. The same set drives rendering, header links, and action eligibility. Only `{ id, label }` is passed to the navigation client. |
 | Active location | At most one rendered section ID or no selection. Navigation state is derived from the location and viewport; no history entry is written by passive scrolling. |
 | Design token set | Shared visual roles for surface, text, semantic status, accents, control states, type, spacing, shape, and motion. Defined in styles, not stored as CMS content. |
+| Effect assignment | One source and one visual responsibility per effect; its target, eligibility, and static fallback are defined in the public presentation. Effects consume only rendered or decorative data. No stored preferences, counters, animation fields, or additional content reads. |
 
 The [public home contract](./contracts/public-home.md) defines the visible states and interactions.
