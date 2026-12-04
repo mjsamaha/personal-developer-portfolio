@@ -1,0 +1,14 @@
+constitution - DONE
+
+specify - DONE
+
+clarify - DONE
+
+plan - DONE
+
+tasks - DONE
+
+analyze -
+
+converge -> implement (reconcile in progress work, build)
+
