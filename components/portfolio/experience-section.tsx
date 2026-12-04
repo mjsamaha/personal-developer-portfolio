@@ -28,7 +28,7 @@ export function ExperienceSection({ entries }: { entries: ExperienceEntry[] }) {
               subtitle={[entry.company, entry.location].filter(Boolean).join(" · ")}
               meta={formatDateRange(entry.startDate, entry.endDate, { presentWhenOpen: true })}
             >
-              <MarkdownContent content={entry.summary} />
+              <MarkdownContent content={entry.summary} demoteHeadings />
             </EntryCard>
           </li>
         ))}

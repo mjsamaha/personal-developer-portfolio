@@ -29,6 +29,7 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-highlight: var(--highlight);
   --default-transition-duration: 150ms;
   --default-transition-timing-function: ease-out;
   --color-accent-foreground: var(--accent-foreground);
@@ -55,31 +56,31 @@
 :root {
   color-scheme: dark;
 
-  --background: #111113;
-  --foreground: #ededef;
+  --background: #0b1323;
+  --foreground: #e7eefb;
 
-  --card: #17171a;
-  --card-foreground: #ededef;
+  --card: #101a2d;
+  --card-foreground: #e7eefb;
 
-  --popover: #1d1d21;
-  --popover-foreground: #ededef;
+  --popover: #13203a;
+  --popover-foreground: #e7eefb;
 
   --primary: #5ea6f2;
-  --primary-foreground: #0b1220;
+  --primary-foreground: #08162d;
 
-  --secondary: #1d1d21;
-  --secondary-foreground: #ededef;
+  --secondary: #13203a;
+  --secondary-foreground: #e7eefb;
 
-  --muted: #1d1d21;
-  --muted-foreground: #a1a1aa;
+  --muted: #13203a;
+  --muted-foreground: #a5b5d4;
 
-  --accent: #172a45;
-  --accent-foreground: #ededef;
+  --accent: #1d3354;
+  --accent-foreground: #e7eefb;
 
   --destructive: #f26d6d;
 
-  --border: #2a2a2f;
-  --input: #6b6b75;
+  --border: #2a3f63;
+  --input: #6c86af;
   --ring: #5ea6f2;
 
   --radius: 0.5rem;
@@ -90,17 +91,20 @@
   --chart-4: #5bbe8a;
   --chart-5: #d9a441;
 
-  --sidebar: #17171a;
-  --sidebar-foreground: #ededef;
+  --sidebar: #101a2d;
+  --sidebar-foreground: #e7eefb;
   --sidebar-primary: #5ea6f2;
-  --sidebar-primary-foreground: #0b1220;
-  --sidebar-accent: #172a45;
-  --sidebar-accent-foreground: #ededef;
-  --sidebar-border: #2a2a2f;
+  --sidebar-primary-foreground: #08162d;
+  --sidebar-accent: #1d3354;
+  --sidebar-accent-foreground: #e7eefb;
+  --sidebar-border: #2a3f63;
   --sidebar-ring: #5ea6f2;
 
   --success: #5bbe8a;
   --warning: #d9a441;
+
+  /* Decorative emphasis only (hero art and accents); never used for text or status. */
+  --highlight: #7ed9e9;
 }
 
 /* Unlayered on purpose: it wins over component utilities such as outline-none, so focus is never hidden. */
@@ -109,14 +113,43 @@
   outline-offset: 2px;
 }
 
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: CanvasText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition-duration: 0ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@layer utilities {
+  .motion-once {
+    animation-iteration-count: 1;
+    animation-fill-mode: both;
+  }
+}
+
+/* The hero accent rule is fully drawn by default; it only animates when motion is allowed. */
+@keyframes hero-rule-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-rule {
+    transform-origin: left center;
+    animation: hero-rule-draw 600ms ease-out 150ms 1 both;
   }
 }
 

@@ -13,7 +13,7 @@ import { SkillsSection } from "@/components/portfolio/skills-section";
 import { hasContactDetails, safeContactLinks } from "@/lib/portfolio/contact";
 import { toIsoDate } from "@/lib/portfolio/dates";
 import { hasPublishedContent } from "@/lib/portfolio/has-published-content";
-import { buildSectionNav } from "@/lib/portfolio/nav";
+import { buildHeroActions, buildSectionNav } from "@/lib/portfolio/nav";
 
 async function fetchPublishedProfile() {
   await connection();
@@ -84,7 +84,8 @@ export default async function HomePage() {
         {profile ? (
           <ProfileIntro
             profile={profile}
-            contactHref={hasContact ? "#contact" : undefined}
+            skills={skills}
+            actions={buildHeroActions(sections)}
             links={links.slice(0, 2)}
           />
         ) : (

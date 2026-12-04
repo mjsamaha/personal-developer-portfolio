@@ -1,4 +1,5 @@
-import ReactMarkdown from "react-markdown";
+import { createElement, type ReactNode } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 type MarkdownContentProps = {
@@ -6,6 +7,9 @@ type MarkdownContentProps = {
   className?: string;
   // "reading" caps line length (about 68ch) and uses the reading body size from the design system.
   variant?: "default" | "reading";
+  // Public pages already have one h1, so authored headings drop one level (h1 becomes h2) while
+  // keeping their size. Off by default so the admin preview is unchanged.
+  demoteHeadings?: boolean;
 };
 
 // Preflight strips list and heading styles, so the basics are restored here.
@@ -24,7 +28,28 @@ const VARIANT_STYLES = {
   reading: "max-w-[68ch] text-[1.0625rem] leading-[1.65]",
 } as const;
 
-export function MarkdownContent({ content, className, variant = "default" }: MarkdownContentProps) {
+// Preflight resets heading sizes, so each demoted heading carries the size of the level it replaces.
+function demotedHeading(tag: "h2" | "h3" | "h4" | "h5" | "h6", className: string) {
+  return function DemotedHeading({ children }: { children?: ReactNode }) {
+    return createElement(tag, { className }, children);
+  };
+}
+
+const DEMOTED_HEADINGS: Components = {
+  h1: demotedHeading("h2", "text-2xl font-semibold"),
+  h2: demotedHeading("h3", "text-xl font-semibold"),
+  h3: demotedHeading("h4", "text-lg font-semibold"),
+  h4: demotedHeading("h5", "font-semibold"),
+  h5: demotedHeading("h6", "font-semibold"),
+  h6: demotedHeading("h6", "font-semibold"),
+};
+
+export function MarkdownContent({
+  content,
+  className,
+  variant = "default",
+  demoteHeadings = false,
+}: MarkdownContentProps) {
   const classes = [BASE_STYLES, VARIANT_STYLES[variant], className].filter(Boolean).join(" ");
 
   return (
@@ -32,6 +57,7 @@ export function MarkdownContent({ content, className, variant = "default" }: Mar
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
+          ...(demoteHeadings ? DEMOTED_HEADINGS : {}),
           a: ({ href, title, children }) => (
             <a href={href} title={title} rel="noopener noreferrer" referrerPolicy="no-referrer">
               {children}

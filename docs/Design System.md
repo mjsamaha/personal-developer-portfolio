@@ -9,7 +9,7 @@ Personal Developer Portfolio · one theme, shared by every module and the admin 
 
 1. **One theme.** Dark only. No light mode, no toggle, no theme provider.
 2. **The photos are the color.** The interface is neutral so photographs keep their true colors.
-3. **One accent family.** Light blue for interactive elements, deep blue for selected and active surfaces. Nothing else competes.
+3. **One accent family.** Medium blue for interactive elements, deeper blue for selected and active surfaces, and cyan only as a subtle highlight. Nothing else competes.
 4. **Shared across the whole app.** Public portal and admin portal use the same tokens. Admin differs by layout and density, not by color.
 5. **Minimal.** Add a token, component, or font only when a feature needs it.
 
@@ -17,8 +17,8 @@ Personal Developer Portfolio · one theme, shared by every module and the admin 
 
 |Area|Decision|
 |---|---|
-|Theme|Single dark theme, near-black neutral base|
-|Accent|Light blue (interactive), deep blue (selected surfaces)|
+|Theme|Single dark theme, navy-first base with layered midnight surfaces|
+|Accent|Medium blue (interactive), deep blue (selected surfaces), subtle cyan highlights|
 |Warm colors|Semantic status only (published, review, error); not part of the brand|
 |Fonts|Geist (UI, headings, body), Geist Mono (code), via `next/font`|
 |Base color (shadcn)|Neutral|
@@ -34,21 +34,21 @@ Personal Developer Portfolio · one theme, shared by every module and the admin 
 
 |Role|Value|shadcn variable|
 |---|---|---|
-|Page background|`#111113`|`--background`|
-|Cards, panels|`#17171A`|`--card`|
-|Popovers, dialogs, menus|`#1D1D21`|`--popover`|
-|Secondary surface|`#1D1D21`|`--secondary`|
-|Muted surface|`#1D1D21`|`--muted`|
-|Divider and card borders|`#2A2A2F`|`--border`|
-|Form control borders|`#6B6B75`|`--input`|
-|Main text|`#EDEDEF`|`--foreground`|
-|Secondary text, captions|`#A1A1AA`|`--muted-foreground`|
-|**Primary (light blue)**|`#5EA6F2`|`--primary`, `--ring`|
+|Page background (deep navy)|`#0B1323`|`--background`|
+|Cards, panels (midnight blue)|`#101A2D`|`--card`|
+|Popovers, dialogs, menus|`#13203A`|`--popover`|
+|Secondary surface|`#13203A`|`--secondary`|
+|Muted surface|`#13203A`|`--muted`|
+|Divider and card borders|`#2A3F63`|`--border`|
+|Form control borders|`#6C86AF`|`--input`|
+|Main text (soft off-white)|`#E7EEFB`|`--foreground`|
+|Secondary text, captions|`#A5B5D4`|`--muted-foreground`|
+|**Primary (medium blue)**|`#5EA6F2`|`--primary`, `--ring`|
 |Primary hover|`#86BDF7`|hover state of primary|
-|Text on primary|`#0B1220`|`--primary-foreground`|
-|**Deep blue (selected and active surfaces)**|`#172A45`|`--accent`|
-|Text on deep blue|`#EDEDEF`|`--accent-foreground`|
-|Deep blue border|`#24406A`|active and selected borders|
+|Text on primary|`#08162D`|`--primary-foreground`|
+|**Deep blue (selected and active surfaces)**|`#1D3354`|`--accent`|
+|Text on deep blue|`#E7EEFB`|`--accent-foreground`|
+|Cyan highlight|`#7ED9E9`|`--highlight`; decorative emphasis only (hero art, short accent rule), never text or status|
 
 ### 3.2 Semantic colors (status and feedback only)
 
@@ -66,24 +66,24 @@ Text needs 4.5:1 (WCAG AA). Interface components and focus indicators need 3:1.
 
 |Pair|Ratio|Result|
 |---|---|---|
-|Main text on background|16.1|Pass|
-|Main text on card|15.3|Pass|
-|Main text on popover|14.4|Pass|
-|Secondary text on background|7.4|Pass|
-|Secondary text on card|7.0|Pass|
-|Secondary text on popover|6.6|Pass|
-|Primary (light blue) on background|7.4|Pass|
-|Primary on card|7.0|Pass|
-|Primary on deep blue|5.7|Pass|
-|Text on primary button|7.3|Pass|
+|Main text on background|15.9|Pass|
+|Main text on card|14.9|Pass|
+|Main text on popover|13.9|Pass|
+|Secondary text on background|9.0|Pass|
+|Secondary text on card|8.4|Pass|
+|Secondary text on popover|7.8|Pass|
+|Primary (medium blue) on background|7.3|Pass|
+|Primary on card|6.8|Pass|
+|Primary on deep blue|5.0|Pass|
+|Text on primary button|7.1|Pass|
 |Text on primary hover|9.5|Pass|
-|Main text on deep blue|12.4|Pass|
-|Secondary text on deep blue|5.6|Pass|
-|Success green on card|7.8|Pass|
-|Warning amber on card|8.0|Pass|
-|Destructive red on card|6.1|Pass|
-|Focus ring (primary) on background|7.4|Pass (3:1 needed)|
-|Form control border on background, card, popover|3.2 to 3.6|Pass (3:1 needed)|
+|Main text on deep blue|10.9|Pass|
+|Secondary text on deep blue|6.1|Pass|
+|Success green on card|7.6|Pass|
+|Warning amber on card|7.7|Pass|
+|Destructive red on card|6.0|Pass|
+|Focus ring (primary) on background|7.3|Pass (3:1 needed)|
+|Form control border on background, card, popover|5.0+|Pass (3:1 needed)|
 
 Notes:
 
@@ -101,31 +101,31 @@ Define the palette once in `:root`. Put a static `dark` class on `<html>` so sha
 :root {
   color-scheme: dark;
 
-  --background: #111113;
-  --foreground: #ededef;
+  --background: #0b1323;
+  --foreground: #e7eefb;
 
-  --card: #17171a;
-  --card-foreground: #ededef;
+  --card: #101a2d;
+  --card-foreground: #e7eefb;
 
-  --popover: #1d1d21;
-  --popover-foreground: #ededef;
+  --popover: #13203a;
+  --popover-foreground: #e7eefb;
 
   --primary: #5ea6f2;
-  --primary-foreground: #0b1220;
+  --primary-foreground: #08162d;
 
-  --secondary: #1d1d21;
-  --secondary-foreground: #ededef;
+  --secondary: #13203a;
+  --secondary-foreground: #e7eefb;
 
-  --muted: #1d1d21;
-  --muted-foreground: #a1a1aa;
+  --muted: #13203a;
+  --muted-foreground: #a5b5d4;
 
-  --accent: #172a45;
-  --accent-foreground: #ededef;
+  --accent: #1d3354;
+  --accent-foreground: #e7eefb;
 
   --destructive: #f26d6d;
 
-  --border: #2a2a2f;
-  --input: #6b6b75;
+  --border: #2a3f63;
+  --input: #6c86af;
   --ring: #5ea6f2;
 
   --radius: 0.5rem;
@@ -138,18 +138,21 @@ Define the palette once in `:root`. Put a static `dark` class on `<html>` so sha
   --chart-5: #d9a441;
 
   /* sidebar (admin) */
-  --sidebar: #17171a;
-  --sidebar-foreground: #ededef;
+  --sidebar: #101a2d;
+  --sidebar-foreground: #e7eefb;
   --sidebar-primary: #5ea6f2;
-  --sidebar-primary-foreground: #0b1220;
-  --sidebar-accent: #172a45;
-  --sidebar-accent-foreground: #ededef;
-  --sidebar-border: #2a2a2f;
+  --sidebar-primary-foreground: #08162d;
+  --sidebar-accent: #1d3354;
+  --sidebar-accent-foreground: #e7eefb;
+  --sidebar-border: #2a3f63;
   --sidebar-ring: #5ea6f2;
 
   /* semantic status (custom; register in the Tailwind theme) */
   --success: #5bbe8a;
   --warning: #d9a441;
+
+  /* decorative emphasis only; register as --color-highlight in the Tailwind theme */
+  --highlight: #7ed9e9;
 }
 ```
 
@@ -160,7 +163,7 @@ Define the palette once in `:root`. Put a static `dark` class on `<html>` so sha
   <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
 ```
 
-Also add `<meta name="color-scheme" content="dark">` and `<meta name="theme-color" content="#111113">`.
+Also add `<meta name="color-scheme" content="dark">` and `<meta name="theme-color" content="#0B1323">`.
 
 Implementation notes (verify against the shadcn and Tailwind versions installed at Milestone 02):
 
@@ -185,7 +188,7 @@ Load both with `next/font` so they are self-hosted (no external requests). Give 
 
 |Style|Size|Line height|Weight|Use|
 |---|---|---|---|---|
-|Display|40 to 48px|1.1|600|Home page hero, page titles|
+|Display|40 to 60px|1.05 to 1.1|600|Home page hero name (40px mobile, 48px tablet, 60px desktop), page titles|
 |H1|32px|1.2|600|Page and article titles|
 |H2|24px|1.3|600|Section headings|
 |H3|20px|1.35|600|Sub-sections|
@@ -199,7 +202,7 @@ Rules:
 - Headings use slightly tight letter spacing (about -0.01em). Body text uses default.
 - Reading pages cap content width at roughly 65 to 72 characters (`max-w-prose` or about 68ch).
 - Use tabular numerals (`tabular-nums`) for EXIF values, dates in tables, and counts.
-- Never use pure white text. Main text is `#EDEDEF`.
+- Never use pure white text. Main text is `#E7EEFB`.
 
 ---
 
@@ -233,7 +236,7 @@ Guidance:
 
 ## 8. Photography
 
-- Photos sit directly on the page background. No frames, borders, shadows, rounded corners (beyond 2px), or color overlays.
+- Photos sit on compliant neutral surfaces (not dark blue or accent surfaces). No frames, borders, shadows, rounded corners (beyond 2px), or color overlays.
 - Keep original aspect ratios. Use a justified or masonry grid. Do not crop to uniform squares.
 - Neutral placeholders while loading (`--card` or a neutral gray). Never a blue or colored placeholder.
 - **Dark blue and the accent never appear behind or around a photo.** They live only in UI chrome (sidebar, selections, badges).
@@ -280,6 +283,7 @@ Badges always carry a text label, so meaning never depends on color alone.
 
 - Transitions 150 to 200ms on hover, focus, and open/close. Ease-out.
 - No parallax, autoplay, or scroll-jacking. Gallery and page navigation stay simple.
+- Hero decorative motion is opt-in and one-shot (e.g., a short underline accent), never looping, and must not hide or delay text readability.
 - Respect `prefers-reduced-motion`: disable non-essential transitions and animation.
 
 ## 11. Accessibility baseline
@@ -298,7 +302,7 @@ Badges always carry a text label, so meaning never depends on color alone.
 - Don't use yellow, amber, or red as a brand or accent color.
 - Don't put dark blue or any tint behind or around photographs.
 - Don't use pure white text or pure black backgrounds for page surfaces.
-- Don't add drop shadows, gradients, or decorative effects.
+- Don't add drop shadows, gradients, glow effects, or decorative motion beyond the documented static chart-art treatment and one-shot underline accent.
 - Don't introduce a second font family or a second component library.
 - Don't restyle individual shadcn components per page.
 

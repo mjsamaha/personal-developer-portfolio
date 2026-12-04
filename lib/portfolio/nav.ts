@@ -20,3 +20,19 @@ export function buildSectionNav(input: SectionNavInput): SectionNavItem[] {
 
   return items.filter((item): item is SectionNavItem => item !== false);
 }
+
+export type HeroAction = { label: string; href: string };
+export type HeroActions = { primary?: HeroAction; secondary?: HeroAction };
+
+// Hero actions point at sections that will actually render, so they can never be dead links.
+// A missing destination drops its action; the other one is not promoted in its place.
+export function buildHeroActions(sections: readonly SectionNavItem[]): HeroActions {
+  const renders = (id: string) => sections.some((section) => section.id === id);
+
+  return {
+    primary: renders("contact") ? { label: "Get in touch", href: "#contact" } : undefined,
+    secondary: renders("experience")
+      ? { label: "View experience", href: "#experience" }
+      : undefined,
+  };
+}

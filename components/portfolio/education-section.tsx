@@ -28,7 +28,7 @@ export function EducationSection({ entries }: { entries: EducationEntry[] }) {
               subtitle={[entry.institution, entry.field].filter(Boolean).join(" · ")}
               meta={formatDateRange(entry.startDate, entry.endDate)}
             >
-              {entry.summary ? <MarkdownContent content={entry.summary} /> : null}
+              {entry.summary ? <MarkdownContent content={entry.summary} demoteHeadings /> : null}
             </EntryCard>
           </li>
         ))}
