@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatedBackground } from "@/components/portfolio/effects/animated-background";
 import { MobileNav } from "@/components/portfolio/mobile-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { type SectionNavItem } from "@/lib/portfolio/nav";
@@ -88,20 +89,23 @@ export function SectionNav({ sections }: { sections: SectionNavItem[] }) {
 
   return (
     <>
-      <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
-        {sections.map((section) => (
-          <a
-            key={section.id}
-            href={`#${section.id}`}
-            aria-current={currentId === section.id ? "location" : undefined}
-            className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "aria-[current=location]:font-semibold aria-[current=location]:underline aria-[current=location]:underline-offset-4",
-            )}
-          >
-            {section.label}
-          </a>
-        ))}
+      <nav aria-label="Sections" className="hidden shrink-0 items-center gap-1 md:flex">
+        <AnimatedBackground currentId={currentId}>
+          {sections.map((section) => (
+            <a
+              key={section.id}
+              data-id={section.id}
+              href={`#${section.id}`}
+              aria-current={currentId === section.id ? "location" : undefined}
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "aria-[current=location]:font-semibold aria-[current=location]:underline aria-[current=location]:underline-offset-4",
+              )}
+            >
+              {section.label}
+            </a>
+          ))}
+        </AnimatedBackground>
       </nav>
       <MobileNav sections={sections} currentId={currentId} />
     </>

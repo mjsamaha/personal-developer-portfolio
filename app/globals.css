@@ -40,6 +40,10 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --effect-line: var(--border);
+  --effect-beam: var(--primary);
+  --effect-duration: 700ms;
+  --effect-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -105,6 +109,11 @@
 
   /* Decorative emphasis only (hero art and accents); never used for text or status. */
   --highlight: #7ed9e9;
+
+  --effect-line: color-mix(in srgb, var(--border) 72%, var(--highlight) 28%);
+  --effect-beam: var(--primary);
+  --effect-duration: 700ms;
+  --effect-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Unlayered on purpose: it wins over component utilities such as outline-none, so focus is never hidden. */
@@ -114,12 +123,21 @@
 }
 
 @media (forced-colors: active) {
+  :root {
+    --effect-line: CanvasText;
+    --effect-beam: CanvasText;
+  }
+
   :focus-visible {
     outline-color: CanvasText;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --effect-duration: 0ms;
+  }
+
   *,
   *::before,
   *::after {

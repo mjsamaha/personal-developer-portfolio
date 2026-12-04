@@ -53,6 +53,45 @@ describe("ProfileIntro initial HTML", () => {
     expect(html).toContain("Second paragraph.");
   });
 
+  it("shows each hero fact once, never hides content, and keeps effects inert", () => {
+    const html = render({
+      profile: { ...profile, bio: "Short intro." },
+      skills: [{ name: "Go" }, { name: "Rust" }],
+      actions: {
+        primary: { label: "Get in touch", href: "#contact" },
+        secondary: { label: "View experience", href: "#experience" },
+      },
+    });
+
+    expect(count(html, "Ada Example")).toBe(1);
+    expect(count(html, "Systems developer")).toBe(1);
+    expect(count(html, "Short intro.")).toBe(1);
+    expect(count(html, 'href="#contact"')).toBe(1);
+    expect(count(html, 'href="#experience"')).toBe(1);
+    expect(html).not.toMatch(/style="[^"]*(opacity|visibility)/);
+    expect(html.replace(/class="[^"]*"/g, "")).not.toMatch(/\shidden(=|\s|>)/);
+
+    // The accent wrapper holds only text and badges; the beam renders nothing before hydration.
+    const accent = /<div data-hero-accent[^>]*>([\s\S]*?)<\/div>/.exec(html);
+    expect(accent).not.toBeNull();
+    expect(accent?.[1]).not.toMatch(/<(a|button|input)\b|tabindex/);
+    expect(accent?.[1]).not.toContain("--border-beam-width");
+  });
+
+  it("renders one decorative, non-interactive chart grid", () => {
+    const html = render({ profile });
+
+    expect(count(html, "pointer-events-none absolute inset-0 hidden lg:block")).toBe(1);
+    expect(html).toMatch(/<div aria-hidden="true"[^>]*var\(--effect-line\)[^>]*><\/div>/);
+  });
+
+  it("omits the interests group and its accent wrapper without skills", () => {
+    const html = render({ profile });
+
+    expect(html).not.toContain("data-hero-accent");
+    expect(html).not.toContain("Technical interests");
+  });
+
   it("omits every optional piece instead of leaving placeholders", () => {
     const html = render({
       profile: { displayName: "Ada Example", headline: "Developer", bio: "Hi." },

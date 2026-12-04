@@ -4,7 +4,7 @@
 
 | Published state | Visible result |
 | --- | --- |
-| Loading | Existing accessible loading state in the new theme. |
+| Loading | None on `/`: the page is prerendered and cached, so published content is in the initial response (no `loading.tsx` boundary). |
 | Nothing published | Themed empty state; no fabricated profile, hero or section links. |
 | No profile, at least one section | Generic accessible `h1`, present sections and matched navigation only. |
 | Published profile | Published display name as the only `h1`, existing headline and available excerpt. Complete published Markdown bio remains accessible; authored headings are subordinate to the page title. Visual art is decorative and has no accessible name. |

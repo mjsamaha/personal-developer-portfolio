@@ -18,14 +18,12 @@ export function SiteHeader({ name, sections }: SiteHeaderProps) {
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-6">
         <a
           href="#top"
-          className="rounded-md text-base font-semibold tracking-[-0.01em] hover:text-primary"
+          className="min-w-0 truncate rounded-md text-base font-semibold tracking-[-0.01em] hover:text-primary"
         >
           {name}
         </a>
 
-        {sections.length > 0 ? (
-          <SectionNav sections={sections} />
-        ) : null}
+        {sections.length > 0 ? <SectionNav sections={sections} /> : null}
       </div>
     </header>
   );

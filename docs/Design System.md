@@ -24,7 +24,7 @@ Personal Developer Portfolio · one theme, shared by every module and the admin 
 |Base color (shadcn)|Neutral|
 |Radius|0.5rem for UI; 2px for photographs|
 |Elevation|Borders and surface steps, no drop shadows|
-|Motion|Minimal, respects reduced-motion|
+|Motion|Effects are layered on shadcn/ui, render static first, and stay off under reduced motion|
 
 ---
 
@@ -232,6 +232,19 @@ Guidance:
 - **Touch targets:** at least 40px high on interactive controls.
 - **Do not restyle shadcn components per page.** Change tokens or the shared component file, not one-off classes.
 
+### Effects layered on shadcn/ui (FR-034)
+
+Decorative effects may be added only as individually copied components in `components/portfolio/effects/` for public pages. Shared controls and interaction ownership stay in shadcn/ui components and native anchors.
+
+Rules:
+
+- Effects use shared tokens only: `--effect-line`, `--effect-beam`, `--effect-duration`, and `--effect-ease`.
+- First render is static server markup; effects can only enhance after hydration.
+- With `prefers-reduced-motion: reduce`, decorative effects do not run.
+- Effects add no focusable elements or extra keyboard stops.
+- Keep at most one prominent background effect per viewport.
+- Shared controls (buttons, badges, sheet/menu controls, form inputs) remain shadcn/ui.
+
 ---
 
 ## 8. Photography
@@ -281,10 +294,12 @@ Badges always carry a text label, so meaning never depends on color alone.
 
 ## 10. Motion
 
-- Transitions 150 to 200ms on hover, focus, and open/close. Ease-out.
+- Shared control transitions stay short (150 to 200ms) and use ease-out timing.
+- Decorative effects use `--effect-duration` and `--effect-ease`; line work uses `--effect-line` and border accents use `--effect-beam`.
+- First paint is static. Effects may only decorate already-visible content and never hide, delay, or replace readable text.
 - No parallax, autoplay, or scroll-jacking. Gallery and page navigation stay simple.
-- Hero decorative motion is opt-in and one-shot (e.g., a short underline accent), never looping, and must not hide or delay text readability.
-- Respect `prefers-reduced-motion`: disable non-essential transitions and animation.
+- Respect `prefers-reduced-motion`: disable non-essential transitions and decorative animation.
+- Keep no more than one prominent background effect in the same viewport.
 
 ## 11. Accessibility baseline
 
@@ -303,7 +318,7 @@ Badges always carry a text label, so meaning never depends on color alone.
 - Don't put dark blue or any tint behind or around photographs.
 - Don't use pure white text or pure black backgrounds for page surfaces.
 - Don't add drop shadows, gradients, glow effects, or decorative motion beyond the documented static chart-art treatment and one-shot underline accent.
-- Don't introduce a second font family or a second component library.
+- Don't introduce a second font family. For effects only, individually copied components under `components/portfolio/effects/` are allowed on public pages when they follow section 7 and keep shared controls on shadcn/ui.
 - Don't restyle individual shadcn components per page.
 
 ---

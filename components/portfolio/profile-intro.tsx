@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
+import { BorderBeam } from "@/components/portfolio/effects/border-beam";
+import { ChartGrid } from "@/components/portfolio/effects/chart-grid";
 import { ExternalLink } from "@/components/portfolio/external-link";
-import { HeroUnderline } from "@/components/portfolio/hero-underline";
 import { MarkdownContent } from "@/components/portfolio/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -144,6 +145,7 @@ export function ProfileIntro({
   return (
     <>
       <section aria-labelledby="profile-heading" className="relative isolate overflow-hidden">
+        <ChartGrid />
         <HeroArt />
 
         <div className="relative mx-auto w-full max-w-5xl px-6 py-14 md:py-20 lg:py-28">
@@ -166,7 +168,10 @@ export function ProfileIntro({
               >
                 {profile.displayName}
               </h1>
-              <HeroUnderline />
+              <span
+                aria-hidden="true"
+                className="hero-rule block h-0.5 w-14 rounded-full bg-highlight"
+              />
               <p className="text-xl leading-[1.35] text-pretty [overflow-wrap:anywhere] md:text-2xl">
                 {profile.headline}
               </p>
@@ -179,7 +184,10 @@ export function ProfileIntro({
             ) : null}
 
             {interests.length > 0 ? (
-              <div className="flex flex-col gap-2">
+              <div
+                data-hero-accent
+                className="relative flex max-w-full flex-col gap-2 rounded-lg border border-border p-3"
+              >
                 <p
                   id="hero-interests-label"
                   className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase"
@@ -199,6 +207,7 @@ export function ProfileIntro({
                     </li>
                   ))}
                 </ul>
+                <BorderBeam />
               </div>
             ) : null}
 

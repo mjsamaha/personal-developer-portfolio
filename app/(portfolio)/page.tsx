@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { fetchQuery } from "convex/nextjs";
-import { connection } from "next/server";
+import { cacheLife } from "next/cache";
 import { api } from "@/convex/_generated/api";
 import { CertificationsSection } from "@/components/portfolio/certifications-section";
 import { ContactSection } from "@/components/portfolio/contact-section";
@@ -16,13 +16,13 @@ import { toIsoDate } from "@/lib/portfolio/dates";
 import { hasPublishedContent } from "@/lib/portfolio/has-published-content";
 import { buildHeroActions, buildSectionNav, type SectionRegistration } from "@/lib/portfolio/nav";
 
-async function fetchPublishedProfile() {
-  await connection();
-  return fetchQuery(api.profile.getPublished, {});
-}
-
+// Prerendered so the published content is in the initial response without JavaScript (FR-042).
+// Cached for the "minutes" profile: newly published content appears within about a minute.
+// The date is captured inside the cache scope because prerendering forbids reading it outside.
 async function fetchPublishedPortfolio() {
-  await connection();
+  "use cache";
+  cacheLife("minutes");
+
   const [profile, experiences, education, skills, certifications] = await Promise.all([
     fetchQuery(api.profile.getPublished, {}),
     fetchQuery(api.experiences.listPublished, {}),
@@ -30,11 +30,20 @@ async function fetchPublishedPortfolio() {
     fetchQuery(api.skills.listPublished, {}),
     fetchQuery(api.certifications.listPublished, {}),
   ]);
-  return { profile, experiences, education, skills, certifications };
+  const now = new Date();
+  return {
+    profile,
+    experiences,
+    education,
+    skills,
+    certifications,
+    today: toIsoDate(now),
+    year: now.getUTCFullYear(),
+  };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const profile = await fetchPublishedProfile();
+  const { profile } = await fetchPublishedPortfolio();
   if (profile === null) {
     // Omitting the title lets the root layout supply the default.
     return {
@@ -68,16 +77,12 @@ type PageSectionRegistration = SectionRegistration & {
 };
 
 export default async function HomePage() {
-  const { profile, experiences, education, skills, certifications } =
+  const { profile, experiences, education, skills, certifications, today, year } =
     await fetchPublishedPortfolio();
 
   if (!hasPublishedContent({ profile, experiences, education, skills, certifications })) {
     return <EmptyState />;
   }
-
-  // Computed after the request-time reads above so they are never frozen into a prerender.
-  const now = new Date();
-  const today = toIsoDate(now);
 
   const name = profile?.displayName ?? "Portfolio";
   const links = profile ? safeContactLinks(profile.links) : [];
@@ -111,13 +116,14 @@ export default async function HomePage() {
       id: "contact",
       label: "Contact",
       visible: hasContact,
-      render: () => (profile ? <ContactSection email={profile.email} links={profile.links} /> : null),
+      render: () =>
+        profile ? <ContactSection email={profile.email} links={profile.links} /> : null,
     },
   ];
   const sections = buildSectionNav(sectionRegistrations);
   const renderedSections = sectionRegistrations
     .filter((section) => section.visible)
-    .map((section) => section.render());
+    .map((section) => <Fragment key={section.id}>{section.render()}</Fragment>);
 
   return (
     <div id="top" className="flex min-h-svh flex-col">
@@ -135,7 +141,7 @@ export default async function HomePage() {
         )}
         {renderedSections}
       </main>
-      <SiteFooter name={name} year={now.getUTCFullYear()} links={links} />
+      <SiteFooter name={name} year={year} links={links} />
     </div>
   );
 }

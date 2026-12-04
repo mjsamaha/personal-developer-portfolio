@@ -24,13 +24,15 @@
 
 **Alternatives considered:** New hero fields, curated skill flags, independent reads for the hero, and hand-written personal copy would alter data contracts, add backend round trips, or allow claims not present in the published content. CSS line-clamping alone hides content visually without reducing the excerpt or addressing Markdown markup.
 
-## 4. Rendering and navigation (FR-019–026, FR-031)
+## 4. Rendering and navigation (FR-019–026, FR-031, FR-042, SC-013)
 
-**Decision:** Keep the existing route shell, request-time public reads, and loading boundary. Generate visible section rendering and links from one ordered set of page-local registrations filtered by the same visibility predicate; keep data access and rendering on the server and send only visible IDs and labels across the navigation client boundary. Enhance native anchors with current-location state rather than taking over scrolling.
+**Decision:** Owner decision for T035 is option **(a)**: move published reads for `/` into the prerendered shell using `"use cache"` plus explicit `cacheLife`, replacing the current `connection()`-based request-time streaming pattern for homepage content reads. Keep one ordered section-registration source, keep server rendering, and keep native anchor behavior/current-location semantics.
 
-**Rationale:** The installed Next App Router guides `05-server-and-client-components.md` and `08-caching.md` support narrow client boundaries and a Suspense boundary for request-time work. The current page uses `connection()` before the public reads with `cacheComponents` enabled; keep this arrangement without adding legacy route segment options. The page currently computes section availability separately from each section's markup. One registration source prevents a section and its link from diverging. Keep existing anchor IDs and use the shared section wrapper for scroll offsets, headings, and spacing. Isolate active-location tracking and the existing mobile Sheet as the only navigation interactivity; retain its focus management and defer selected-anchor navigation until the dialog has closed. Render desktop links from the initial response and keep section content reachable without JavaScript.
+**Rationale:** Finding 2 in `us1-verification.md` confirms that the current request-time streaming path behind `app/(portfolio)/loading.tsx` does not swap to final content when JavaScript is disabled. The Next caching guide (`node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`) supports cached prerendered data paths that are visible in the initial response, satisfying the no-JavaScript availability requirement. This preserves static-first delivery while keeping section visibility and navigation derivation from one authoritative registration set.
 
-**Alternatives considered:** A CMS-managed registry, placeholder links, a route per section, CSS-only fragment state without scroll awareness, or rebuilding the homepage as a client application would either expand scope, miss the behavior, or add unnecessary client rendering.
+**Effect on publish latency:** Newly published homepage content is no longer request-fresh; visibility on `/` is delayed by up to the configured `cacheLife` window. The implementation task must set and document a concrete cache lifetime profile, and release notes must state this bounded publish-latency trade-off.
+
+**Alternatives considered:** Option (b), keeping request-time streaming and relaxing FR-042/SC-013 through `/speckit-clarify`, was not selected by the owner. A CMS-managed registry, placeholder links, a route per section, CSS-only fragment state without scroll awareness, or rebuilding the homepage as a client application would either expand scope, miss behavior requirements, or add unnecessary client rendering.
 
 ## 5. Motion lifecycle and approval evidence (FR-028–031, FR-038–045)
 

@@ -35,7 +35,7 @@ export function MobileNav({ sections, currentId }: MobileNavProps) {
   return (
     <Sheet open={open} onOpenChange={setOpen} onOpenChangeComplete={onOpenChangeComplete}>
       <SheetTrigger
-        render={<Button variant="outline" size="icon" className="md:hidden" />}
+        render={<Button variant="outline" size="icon" className="shrink-0 md:hidden" />}
         aria-label="Open navigation menu"
       >
         <Menu aria-hidden="true" />
