@@ -1,12 +1,12 @@
 # Implementation Plan: Personal Portfolio Module
 
-**Branch**: `002-personal-portfolio-module` | **Date**: 2026-11-15 | **Spec**: [spec.md](./spec.md)
+**Branch**: `002-personal-portfolio-module` | **Date**: 2026-11-15 | **Updated**: 2026-12-03 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/002-personal-portfolio-module/spec.md`
 
 ## Summary
 
-Add the Personal Portfolio content module (PF-01, PF-02, PF-04, PF-05): five Convex tables (`profile` singleton, `experiences`, `education`, `skills`, `certifications`) carrying the shared `draft → review → published → archived` lifecycle; a public home page that server-renders only published content (introduction/bio, experience, education, skills grouped by category, certifications, contact details with external links); and an `/admin/portfolio/*` route group reusing the existing admin shell to create, edit, reorder, publish, archive, and (for never-published drafts) delete each item, with every admin mutation writing to the existing `auditLogs` table through the shared `writeAudit` helper. Resume/CV download (PF-03) and the profile photo are explicitly excluded pending Media Management.
+Add the Personal Portfolio content module (PF-01, PF-02, PF-04, PF-05): five Convex tables (`profile` singleton, `experiences`, `education`, `skills`, `certifications`) carrying the shared `draft → review → published → archived` lifecycle; a public home page that server-renders only published content; and admin pages under `/admin/portfolio/*` reusing the existing admin shell. Every successful admin mutation writes exactly one `auditLogs` record in the same transaction through `writeAudit`. Only a draft that has never been published can be permanently deleted, and only with confirmation. Resume/CV download (PF-03) and the profile photo remain excluded, including schema fields, admin controls, and public placeholders.
 
 ## Technical Context
 
@@ -22,9 +22,9 @@ Add the Personal Portfolio content module (PF-01, PF-02, PF-04, PF-05): five Con
 
 **Project Type**: Web application, single repository (extends the Next.js + Convex skeleton from feature 001)
 
-**Performance Goals**: Published edits visible to visitors within about 1 minute (SC-003) via time-based revalidation; admin create-to-publish under 2 minutes (SC-003, UX target, not a system constraint)
+**Performance Goals**: Published edits visible to fresh visitor requests within 1 minute; admin create-to-publish under 2 minutes (SC-003). Validate both on a production build.
 
-**Constraints**: Backend is the security boundary (every admin function calls `requireAdmin` first); public queries are separate functions that only ever read the `by_status_sortOrder` / `by_key` indexes filtered to `"published"`; dark theme only; admin not indexed; every admin mutation audited; no `any`/non-null assertions without justification
+**Constraints**: Backend is the security boundary (every admin function calls `requireAdmin` first); public queries are separate functions that constrain `status = "published"` in the `by_status_key` or `by_status_sortOrder` index. Keep `by_key` for the admin singleton lookup. Status-filtered admin lists use the status index. Dark theme only; admin not indexed; every successful admin mutation audited; no `any`/non-null assertions without justification.
 
 **Scale/Scope**: One administrator, one profile record, a handful of entries per list table (tens, not thousands) — `.collect()` is appropriate per `docs/Data Model and Schema Conventions.md` §6; 1 public route, 1 admin route group with 4 list+form sections plus the profile editor, 5 Convex table files, 1 shared ordering helper
 
@@ -35,16 +35,16 @@ Add the Personal Portfolio content module (PF-01, PF-02, PF-04, PF-05): five Con
 | Principle | Status | How the plan satisfies it |
 |---|---|---|
 | I. Backend is the security boundary | PASS | Every `admin*` function in `convex/profile.ts`, `experiences.ts`, `education.ts`, `skills.ts`, `certifications.ts` calls `requireAdmin` first (reused from feature 001); the admin route group is UX-only; every admin mutation calls `writeAudit` |
-| II. Published means public | PASS | Public functions (`getPublished`, `listPublished`) are separate from admin functions, filter on the `by_status_sortOrder`/`by_key` index with `status == "published"`; no child-record visibility concerns (these 5 tables have no parent/child relations to each other) |
+| II. Published means public | PASS | All five public reads constrain `status = "published"` in status-leading indexes before projecting results; public and admin functions are separate. Hard deletion requires current draft status, no publication history, and explicit confirmation. No parent-child relations exist. |
 | III. Media and secrets | PASS (not applicable) | No media in this feature; `photoAssetId`/`resumeAssetId` fields are intentionally omitted (FR-031) rather than added unused |
 | IV. Typed end to end | PASS | Strict TS; every function declares `v.*` argument validators; `schema.ts` is the source of truth; shared `status`, `linkKind`, and date/length validation live in `convex/lib/validators.ts`; admin forms mirror backend validators |
-| V. Minimal, modular, single repo | PASS | One Convex file per table (existing per-module convention); one shared `convex/lib/ordering.ts` helper reused by all four list tables instead of four copies; `react-markdown` is the one new dependency, already the project's documented choice (Tech Stack) |
-| VI. Frontend, design, accessibility | PASS | Public page is a Server Component; admin pages are client-rendered and `noindex`; Design System tokens and status badge colors (§9.3) reused as-is; focus ring, reduced motion, 40px touch targets carried over from the existing shell |
-| VII. Spec-driven and testing | PASS | Public published-only and admin authorization rules get automated tests (constitution VII); acceptance scenarios in spec.md map to quickstart.md scenarios |
+| V. Minimal, modular, single repo | PASS | Dedicated `(portfolio)` route groups keep URLs unchanged and reuse both layouts; Convex uses one file per table and one shared ordering helper. No new service. |
+| VI. Frontend, design, accessibility | PASS | Public Server Component revalidates visibility on each request via uncached Convex reads, with `generateMetadata`, a generated sitemap, and robots policy; admin pages remain client-rendered and inherit `noindex`. Existing design tokens, visible focus, and reduced-motion behavior are retained. |
+| VII. Spec-driven and testing | PASS | Automated published-only, authorization, deletion, and audit tests; quickstart checks SEO and scope exclusions. Update project docs in the same implementation PR. |
 
-No violations. No Complexity Tracking entries required.
+**Post-design re-check (Phase 1)**: Pass for the revised design. The [data model](./data-model.md) and [backend contract](./contracts/backend-functions.md) agree on the status index and draft-only deletion; the [route contract](./contracts/routes.md) and [quickstart](./quickstart.md) specify SEO and media-exclusion checks. These are design gates, not implementation results.
 
-**Post-design re-check (Phase 1)**: unchanged, all PASS — the data model and contracts below introduce no new table relationships, external services, or auth paths beyond what this table already covers.
+**Implementation handoff**: Regenerate tasks to cover these changes. The implementation PR must update [schema conventions](../../docs/Data%20Model%20and%20Schema%20Conventions.md) with both profile indexes and distinguish shipped fields from future media attachments. Update the [deployment notes](../../docs/Tech%20Stack.md) and `.env.example` for the non-secret `SITE_URL` used by sitemap and robots.
 
 ## Project Structure
 
@@ -66,10 +66,11 @@ specs/002-personal-portfolio-module/
 
 ```text
 app/
-├── page.tsx                      # replaces the "coming soon" placeholder with the real
-│                                  # portfolio page (server-rendered sections, revalidate = 60)
+├── (portfolio)/page.tsx           # replaces app/page.tsx; still serves /
+├── sitemap.ts                     # generates /sitemap.xml
+├── robots.ts                      # extends existing policy with sitemap URL
 └── admin/
-    └── portfolio/
+    └── (portfolio)/portfolio/     # still serves /admin/portfolio/*; inherits admin layout
         ├── profile/page.tsx              # profile editor (singleton, no list)
         ├── experience/
         │   ├── page.tsx                  # list (all statuses, filter, reorder)
@@ -115,7 +116,7 @@ tests/convex/
 └── certifications.test.ts
 ```
 
-**Structure Decision**: The public side ships as one route (`app/page.tsx`, replacing the current placeholder) with the sections from FR-001 stacked on a single page — there is no other public content module live yet, so introducing a dedicated route group for this module alone would add structure the site doesn't need (constitution V). The admin side gets its own route group, `app/admin/portfolio/`, matching the "each module gets its own route group" rule; the profile editor has no list view (singleton), the other four content types share the same list → new → edit page pattern. Convex keeps one file per table at the existing flat `convex/*.ts` level (matching `docs/Data Model and Schema Conventions.md` §8), with cross-table reordering logic factored into one shared `convex/lib/ordering.ts` helper instead of being duplicated four times.
+**Structure Decision**: Replace `app/page.tsx` with `app/(portfolio)/page.tsx` instead of defining both routes. The parenthesized admin group sits under the existing `app/admin/layout.tsx` so navigation, auth UX, and `noindex` metadata are inherited. Keep the profile editor a singleton and the other four content types on the existing list → new → edit pattern.
 
 ## Complexity Tracking
 

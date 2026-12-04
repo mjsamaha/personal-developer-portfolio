@@ -10,9 +10,14 @@
 
 import type * as access from "../access.js";
 import type * as admin from "../admin.js";
+import type * as certifications from "../certifications.js";
+import type * as education from "../education.js";
+import type * as experiences from "../experiences.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as profile from "../profile.js";
+import type * as skills from "../skills.js";
 
 import type {
   ApiFromModules,
@@ -23,9 +28,14 @@ import type {
 declare const fullApi: ApiFromModules<{
   access: typeof access;
   admin: typeof admin;
+  certifications: typeof certifications;
+  education: typeof education;
+  experiences: typeof experiences;
   "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/validators": typeof lib_validators;
+  profile: typeof profile;
+  skills: typeof skills;
 }>;
 
 /**

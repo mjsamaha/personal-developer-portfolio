@@ -6,8 +6,8 @@ All functions declare argument validators (`v.*`). Admin functions call `require
 
 | Function | Kind | Caller | Args | Returns | Behavior |
 |---|---|---|---|---|---|
-| `getPublished` | query | anyone | none | profile fields (no `status`/internal fields) or `null` | Reads by `by_key`; returns `null` unless `status === "published"` |
-| `adminGet` | query | admin | none | full profile document or `null` (not yet created) | `requireAdmin` first |
+| `getPublished` | query | anyone | none | profile fields (no `status`/internal fields) or `null` | Reads `by_status_key`, constraining `status = "published"` and `key = "main"` in the index |
+| `adminGet` | query | admin | none | full profile document or `null` (not yet created) | `requireAdmin` first; reads `by_key` |
 | `adminSave` | mutation | admin | `{ displayName, headline, bio, location?, email?, links: ProfileLink[], status }` | updated document | `requireAdmin` first; validates required fields/lengths/URLs/email (research.md §9–10); creates on first call (`key: "main"`), updates thereafter; stamps `publishedAt` on first `published`; writes audit `profile.save` with changed field names |
 
 ## `convex/experiences.ts`, `education.ts`, `skills.ts`, `certifications.ts`
@@ -17,12 +17,12 @@ Each file exposes the same shape (fields differ per data-model.md):
 | Function | Kind | Caller | Args | Returns | Behavior |
 |---|---|---|---|---|---|
 | `listPublished` | query | anyone | none | array, `status`-filtered, ordered by `sortOrder`/`_creationTime`, with internal fields (`status`) stripped | Reads `by_status_sortOrder` with `.eq("status", "published")` |
-| `adminList` | query | admin | optional `{ status? }` filter | all documents (any status), ordered by `sortOrder`/`_creationTime` | `requireAdmin` first |
+| `adminList` | query | admin | optional `{ status? }` filter | all or matching documents, ordered by `sortOrder`/`_creationTime` | `requireAdmin` first; use `by_status_sortOrder` when a status is supplied |
 | `adminCreate` | mutation | admin | type-specific required/optional fields (no `status`, `sortOrder`) | new document | `requireAdmin`; validates fields; `status` forced to `"draft"`; `sortOrder = nextSortOrder(...)`; audit `<table>.create` |
 | `adminUpdate` | mutation | admin | `{ id, ...partial fields }` | updated document | `requireAdmin`; validates changed fields; audit `<table>.update` with names of fields that changed |
 | `adminSetStatus` | mutation | admin | `{ id, status }` | updated document | `requireAdmin`; stamps `publishedAt` on first transition to `published`; audit `<table>.setStatus` |
 | `adminMove` | mutation | admin | `{ id, direction: "up" \| "down" }` | `{ ok: true }` | `requireAdmin`; uses `moveEntry` (research.md §7); rejects with a clear message if already first/last; audit `<table>.move` |
-| `adminRemove` | mutation | admin | `{ id, confirmDelete?: boolean }` | `{ archived: true }` or `{ deleted: true }` | `requireAdmin`; if `publishedAt` set → archives (audit `<table>.archive`); else requires `confirmDelete === true` → hard deletes (audit `<table>.delete`), otherwise throws asking for confirmation |
+| `adminRemove` | mutation | admin | `{ id, confirmDelete?: boolean }` | `{ archived: true }` or `{ deleted: true }` | `requireAdmin` first. Only a current draft with no `publishedAt` can be hard-deleted, and only with confirmation (audit `<table>.delete`); reject without confirmation. Reject already archived records. All other removals archive (audit `<table>.archive`), regardless of `confirmDelete`. |
 
 ## Shared helpers (not callable from clients)
 
@@ -50,5 +50,5 @@ For each of `experiences`, `education`, `skills`, `certifications` (repeat the p
 3. `adminCreate` defaults to `status: "draft"` and appends at the end of the order.
 4. `adminCreate`/`adminUpdate` reject an end date before a start date, an invalid calendar date, an over-length field, and (certifications only) a non-`https` `credentialUrl` — storing nothing.
 5. `adminMove` swaps `sortOrder` with the correct neighbor and is a no-op/clear rejection at either end of the list.
-6. `adminRemove` archives an entry that has ever been published (even after later edits), and only hard-deletes a draft that was never published, and only with `confirmDelete: true`.
-7. Every successful admin mutation writes exactly one audit record with the correct action name and changed field names, and a failed (validation or auth) call writes none.
+6. `adminRemove` only hard-deletes a never-published draft with confirmation. A review record with no `publishedAt` and a formerly published record returned to draft are archived even with confirmation. An already archived record or an unconfirmed eligible draft is not changed. `adminSetStatus` preserves the first `publishedAt` through later transitions.
+7. Every successful admin mutation writes exactly one audit record in the same transaction, with the verified `actorId`, action, entity table and ID, and changed field names. Check archive and hard-delete outcomes separately. Rejected calls change no content and write no change record.

@@ -2,19 +2,60 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard } from "lucide-react";
+import { LayoutDashboard, UserRound, type LucideIcon } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-const items = [{ title: "Dashboard", href: "/admin", icon: LayoutDashboard }];
+type NavItem = { title: string; href: string; icon: LucideIcon };
+
+const items: NavItem[] = [{ title: "Dashboard", href: "/admin", icon: LayoutDashboard }];
+
+const portfolioItems: NavItem[] = [
+  { title: "Profile", href: "/admin/portfolio/profile", icon: UserRound },
+];
+
+function NavGroup({
+  label,
+  items: groupItems,
+  pathname,
+}: {
+  label?: string;
+  items: NavItem[];
+  pathname: string;
+}) {
+  return (
+    <SidebarGroup>
+      {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {groupItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <SidebarMenuButton
+                className="min-h-10"
+                isActive={
+                  item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href)
+                }
+                render={<Link href={item.href} />}
+              >
+                <item.icon className="text-sidebar-primary" aria-hidden="true" />
+                <span>{item.title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
 
 export function AdminSidebar() {
   const pathname = usePathname();
@@ -25,24 +66,8 @@ export function AdminSidebar() {
         <span className="text-base font-semibold tracking-tight">Admin</span>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    className="min-h-10"
-                    isActive={pathname === item.href}
-                    render={<Link href={item.href} />}
-                  >
-                    <item.icon className="text-sidebar-primary" aria-hidden="true" />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <NavGroup items={items} pathname={pathname} />
+        <NavGroup label="Portfolio" items={portfolioItems} pathname={pathname} />
       </SidebarContent>
     </Sidebar>
   );

@@ -17,7 +17,7 @@ Follows `docs/Data Model and Schema Conventions.md`. Five tables, all under the 
 | `publishedAt` | optional number (epoch ms) | Set on first transition to `published`; retained through `archived` |
 | `updatedAt` | number (epoch ms) | Set by every save |
 
-- Index: `by_key` (serves both the public lookup and the admin editor's "does it exist yet" check).
+- Indexes: `by_status_key` (`["status", "key"]`) for the public lookup with `status = "published"` and `key = "main"`; `by_key` (`["key"]`) for the admin singleton lookup and upsert.
 - Not deletable and not creatable twice (FR-014): `adminSave` upserts by `key: "main"` — creates the document on the first save, updates it on every later save.
 - `photoAssetId` / `resumeAssetId` (present in `docs/Data Model and Schema Conventions.md` as eventual fields) are intentionally **not** added yet — they depend on Media Management and are out of scope (FR-031); adding them later is a pure schema widen, no redesign of this table.
 
@@ -113,7 +113,7 @@ draft ⇄ review ⇄ published ⇄ archived
 - Any status may move to any other status directly (FR-013) — the lifecycle is not a strict linear chain.
 - First transition into `published` sets `publishedAt`; it is never cleared afterward, including when later moved to `archived` (`docs/Data Model and Schema Conventions.md` §4).
 - `profile` can reach any status but is never deleted (no transition removes the document).
-- `experiences` / `education` / `skills` / `certifications`: deletion (not a status transition) is only allowed from `draft` with `publishedAt` unset (FR-022); otherwise "remove" means transitioning to `archived`.
+- `experiences` / `education` / `skills` / `certifications`: deletion (not a status transition) is only allowed from `draft` with `publishedAt` unset and `confirmDelete === true` (FR-022). An eligible draft without confirmation is unchanged. Otherwise removal archives without deleting; an already archived entry is unchanged and removal is rejected.
 
 ## Audit entries written by this feature
 

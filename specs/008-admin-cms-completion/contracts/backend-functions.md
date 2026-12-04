@@ -1,0 +1,16 @@
+# Backend Function Contracts
+
+Proposed names follow Convex module conventions. Every admin entry point calls `requireAdmin` before reading or writing and uses shared validators. Exact deployed content adapters, links, and filter keys follow the locally delivered modules.
+
+| Function | Inputs | Result and guarantees |
+|---|---|---|
+| `cms.adminDashboard` | None | Delivered module/type counts with four status buckets, totals and trusted destinations. Expose per-type readiness; do not present incomplete totals as complete. No joins to content bodies and no read-side mutations. |
+| `cms.adminPublishing` | Saved `status`, optional module or content type (mutually exclusive), pagination options | Bounded page of title, type/module, editor link, last update, saved status and optional reason an otherwise Published item is not live. The client waits for scope readiness from the Dashboard query; the server also rejects unready scopes explicitly. Index order is descending update time with stable native ties. |
+| `siteSettings.adminGet` | None | Current editable values (or built-in initial values), configuration state, and selected-image eligibility/problem. No default-image URLs or media details leaked to unauthorized callers. |
+| `siteSettings.adminSave` | Complete editable form (ordered links; optional image ID); acknowledgments for a new image or empty navigation when applicable | Normalize and validate on server; on failure return field-specific errors with no write or audit. Atomically upsert the Published singleton and append one sanitized `siteSettings.update` entry when values change; a normalized no-op makes neither a write nor an entry. Return committed settings. |
+| `siteSettings.getPublic` | None | Public projection only, obtained from the Published singleton via `by_status_key`; built-in defaults only if no published settings exist. Includes an eligible default image's safe display fields if configured. Never accepts an asset ID or returns admin fields. A genuine read error is not equivalent to absent configuration. |
+| `auditLog.adminList` | Optional exact `entityTable`, optional exact `entityId` (requires `entityTable`), optional exact `action`, pagination options | Bounded descending page of recorded entries selected using the corresponding equality index (or creation index if unfiltered). Native continuation state only, with unchanged filters across one page sequence. Unknown historical filters may return results; there is no audit mutation interface. |
+
+Use the existing Convex pagination result for Publishing and Audit log (page, continuation cursor, completion status and split information as supported). Start with up to 25 rows; bound reads using server-side options. Reset on a valid filter change; report genuine fetch failures and allow a fresh start for an invalid cursor. The audit viewer does not enumerate all historical filter values or dereference entity identifiers. Use recorded strings as display text, not route fragments.
+
+The content-summary synchronizer and backfill are internal only. Public and admin queries remain separate, and module workflows, history-write helper and media deletion checks retain their original authority.

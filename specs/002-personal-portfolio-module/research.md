@@ -2,15 +2,15 @@
 
 ## 1. Public route structure
 
-- **Decision**: Replace `app/page.tsx` (currently the "coming soon" placeholder) with the real portfolio page. All public sections (introduction, experience, education, skills, certifications, contact) render as stacked sections on this one page.
-- **Rationale**: No other public content module exists yet; a dedicated route group for one module would add structure before it's needed (constitution V). A single page also trivially satisfies SC-001 (reach everything in ≤3 page views — here, 1).
+- **Decision**: Replace `app/page.tsx` with `app/(portfolio)/page.tsx`. Keep admin pages under `app/admin/(portfolio)/portfolio/`; do not add another root layout. Generate `/sitemap.xml` from `app/sitemap.ts` and advertise it in the existing `app/robots.ts`. Both use the same validated `SITE_URL` origin (HTTPS on deployed sites; HTTP localhost for local verification). List only the public home page; preserve the `/admin` crawl exclusion and inherited admin `noindex`.
+- **Rationale**: Next.js route groups organize the module without adding URL segments. A single public page satisfies SC-001. A configured origin keeps generated absolute URLs independent of request headers or machine-specific defaults.
 - **Alternatives**: Separate routes per section (`/about`, `/experience`, …) — rejected for now as unneeded navigation complexity; can be introduced later without changing the data layer if the page grows long.
 
 ## 2. Server rendering and freshness (SC-003)
 
-- **Decision**: `app/page.tsx` is a Server Component that calls `fetchQuery` (from `convex/nextjs`) for each public query, with `export const revalidate = 60`.
-- **Rationale**: Constitution VI requires public pages to be Server Components with ISR/revalidation. A 60-second time-based revalidation window directly satisfies "visible within about one minute of publishing" (SC-003) without building an on-demand revalidation webhook.
-- **Alternatives**: On-demand revalidation (`revalidatePath` triggered from a Convex action/webhook) gives near-instant updates but adds a new integration (HTTP action + secret) for a feature whose freshness bar is already met by simple ISR; revisit only if a tighter SLA appears later.
+- **Decision**: `app/(portfolio)/page.tsx` and `generateMetadata` use request-time `fetchQuery` reads from `convex/nextjs`. The installed helper sets `cache: "no-store"`; do not put content-bearing results or route output behind a cache that can serve stale records. Keep metadata routes independently cacheable because their output does not depend on portfolio records.
+- **Rationale**: Constitution VI requires server rendering with ISR/revalidation, but a 60-second interval alone does not establish a 60-second freshness bound. SC-003 must be measured, and previously published content must stop being served when it becomes non-public (FR-002).
+- **Alternatives**: Time-based ISR can serve an expired page while regenerating it, so it cannot enforce immediate withdrawal. On-demand invalidation adds a cross-system failure mode without a demonstrated performance need.
 
 ## 3. Markdown rendering (bio, experience/education summaries)
 
@@ -47,10 +47,15 @@
 ## 8. Archive vs. permanent delete (FR-022)
 
 - **Decision**: One `admin*Remove(id, confirmDelete?)` mutation per table:
-  - If `publishedAt` is set (the item is or was ever published) → always archive (`status = "archived"`), ignore `confirmDelete`.
-  - Else (still draft, `publishedAt` unset) → require `confirmDelete === true`, otherwise throw asking for confirmation; if true, `ctx.db.delete(id)`.
+  - If `status === "draft"` and `publishedAt` is unset, require `confirmDelete === true` before hard deletion. Otherwise, removal archives the item and ignores `confirmDelete`; reject a request to remove an already archived item without changing content or writing an audit record.
 - **Rationale**: `publishedAt` already exists as the "ever published" signal per `docs/Data Model and Schema Conventions.md` §4 ("Moving to archived keeps it"), so no extra boolean field is needed to distinguish "never published" drafts.
 - **Alternatives**: A separate `everPublished` boolean — redundant with `publishedAt`.
+
+### Public profile index
+
+- **Decision**: Use `by_status_key` (`status`, `key`) with equality on `"published"` and `"main"` for the public lookup; keep `by_key` for admin singleton reads and upserts.
+- **Rationale**: All public reads constrain status inside a status-leading index, including the singleton.
+- **Alternatives**: Looking up `by_key` then testing the status prevents a leak in the response but fails Constitution II. Adding a separate status-only index would not directly constrain the singleton key.
 
 ## 9. Field length limits and date validation
 
