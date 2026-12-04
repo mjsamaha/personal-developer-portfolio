@@ -7,6 +7,7 @@ import { CertificationsSection } from "@/components/portfolio/certifications-sec
 import { ContactSection } from "@/components/portfolio/contact-section";
 import { EducationSection } from "@/components/portfolio/education-section";
 import { ExperienceSection } from "@/components/portfolio/experience-section";
+import { ScrollEffects } from "@/components/portfolio/effects/scroll-effects";
 import { ProfileIntro } from "@/components/portfolio/profile-intro";
 import { SiteFooter } from "@/components/portfolio/site-footer";
 import { SiteHeader } from "@/components/portfolio/site-header";
@@ -139,6 +140,7 @@ export default async function HomePage() {
         ) : (
           <h1 className="sr-only">Portfolio</h1>
         )}
+        <ScrollEffects />
         {renderedSections}
       </main>
       <SiteFooter name={name} year={year} links={links} />

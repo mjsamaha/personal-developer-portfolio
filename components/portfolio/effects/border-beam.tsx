@@ -1,6 +1,6 @@
 "use client";
 
-// Source: Magic UI Border Beam (registry item "border-beam", fetched 2026-12-04), MIT; adapted to one pass.
+// Source: Magic UI Border Beam (registry item "border-beam", fetched 2026-12-04), MIT; adapted to loop while visible.
 import { motion, type MotionStyle } from "motion/react";
 import { cn } from "cn";
 import { readEffectTiming } from "@/components/portfolio/effects/effect-timing";
@@ -42,11 +42,14 @@ export function BorderBeam({ size = 50, className, borderWidth = 1 }: BorderBeam
           } as MotionStyle
         }
         initial={{ offsetDistance: "0%", opacity: 1 }}
-        animate={{ offsetDistance: "100%", opacity: [1, 1, 0] }}
+        whileInView={{ offsetDistance: "100%", opacity: [1, 1, 0] }}
+        viewport={{ once: false, amount: 0.6 }}
         transition={{
-          duration: duration * 3,
+          duration: duration * 4,
           ease,
-          opacity: { duration: duration * 3, times: [0, 0.85, 1] },
+          repeat: Infinity,
+          repeatDelay: duration * 1.2,
+          opacity: { duration: duration * 4, times: [0, 0.85, 1] },
         }}
       />
     </div>

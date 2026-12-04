@@ -66,6 +66,7 @@ describe("ProfileIntro initial HTML", () => {
     expect(count(html, "Ada Example")).toBe(1);
     expect(count(html, "Systems developer")).toBe(1);
     expect(count(html, "Short intro.")).toBe(1);
+    expect(html).toContain('id="hero-gull-fallback"');
     expect(count(html, 'href="#contact"')).toBe(1);
     expect(count(html, 'href="#experience"')).toBe(1);
     expect(html).not.toMatch(/style="[^"]*(opacity|visibility)/);
@@ -81,8 +82,9 @@ describe("ProfileIntro initial HTML", () => {
   it("renders one decorative, non-interactive chart grid", () => {
     const html = render({ profile });
 
-    expect(count(html, "pointer-events-none absolute inset-0 hidden lg:block")).toBe(1);
-    expect(html).toMatch(/<div aria-hidden="true"[^>]*var\(--effect-line\)[^>]*><\/div>/);
+    const grids = html.match(/<div aria-hidden="true"[^>]*var\(--effect-line\)[^>]*><\/div>/g);
+    expect(grids).not.toBeNull();
+    expect(grids).toHaveLength(1);
   });
 
   it("omits the interests group and its accent wrapper without skills", () => {

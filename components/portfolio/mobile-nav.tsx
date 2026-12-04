@@ -40,7 +40,7 @@ export function MobileNav({ sections, currentId }: MobileNavProps) {
       >
         <Menu aria-hidden="true" />
       </SheetTrigger>
-      <SheetContent side="right">
+      <SheetContent side="right" data-lenis-prevent>
         <SheetHeader>
           <SheetTitle>Navigation</SheetTitle>
           <SheetDescription>Jump to a section of this page.</SheetDescription>

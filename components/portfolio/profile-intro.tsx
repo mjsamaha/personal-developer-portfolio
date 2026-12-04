@@ -1,6 +1,8 @@
 import { MapPin } from "lucide-react";
 import { BorderBeam } from "@/components/portfolio/effects/border-beam";
 import { ChartGrid } from "@/components/portfolio/effects/chart-grid";
+import { FlightMotif } from "@/components/portfolio/effects/flight-motif";
+import { SplitHeadline } from "@/components/portfolio/effects/split-headline";
 import { ExternalLink } from "@/components/portfolio/external-link";
 import { MarkdownContent } from "@/components/portfolio/markdown-content";
 import { Badge } from "@/components/ui/badge";
@@ -95,6 +97,7 @@ function HeroArt() {
           className="stroke-primary/35"
         />
         <path
+          id="hero-gull-fallback"
           d="M0 0Q8-11 20-8M0 0Q-8-11-20-8"
           transform="translate(410 98) rotate(-8)"
           strokeWidth="1.75"
@@ -147,6 +150,7 @@ export function ProfileIntro({
       <section aria-labelledby="profile-heading" className="relative isolate overflow-hidden">
         <ChartGrid />
         <HeroArt />
+        <FlightMotif />
 
         <div className="relative mx-auto w-full max-w-5xl px-6 py-14 md:py-20 lg:py-28">
           <div className="flex max-w-2xl min-w-0 flex-col items-start gap-6 lg:max-w-xl">
@@ -172,9 +176,13 @@ export function ProfileIntro({
                 aria-hidden="true"
                 className="hero-rule block h-0.5 w-14 rounded-full bg-highlight"
               />
-              <p className="text-xl leading-[1.35] text-pretty [overflow-wrap:anywhere] md:text-2xl">
+              <p
+                id="profile-headline"
+                className="text-xl leading-[1.35] text-pretty [overflow-wrap:anywhere] md:text-2xl"
+              >
                 {profile.headline}
               </p>
+              <SplitHeadline targetId="profile-headline" />
             </div>
 
             {excerpt ? (

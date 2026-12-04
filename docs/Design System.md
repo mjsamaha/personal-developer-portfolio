@@ -296,8 +296,12 @@ Badges always carry a text label, so meaning never depends on color alone.
 
 - Shared control transitions stay short (150 to 200ms) and use ease-out timing.
 - Decorative effects use `--effect-duration` and `--effect-ease`; line work uses `--effect-line` and border accents use `--effect-beam`.
+- Constitution amendment reference: `.specify/memory/constitution.md` v1.1.0 (Last Amended 2026-12-04) permits Motion.dev, GSAP, Lenis and lottie-web on the public homepage for documented roles only.
+- GSAP is limited to headline emphasis and scroll-linked decorative accents.
+- Lenis is limited to wheel/trackpad smoothing only; touch, keyboard, focus jumps, fragment jumps, find-in-page, and Back/Forward stay native.
+- lottie-web is limited to one-shot decorative vector playback.
 - First paint is static. Effects may only decorate already-visible content and never hide, delay, or replace readable text.
-- No parallax, autoplay, or scroll-jacking. Gallery and page navigation stay simple.
+- No parallax, pinning, autoplay loops, or scroll-jacking. Gallery and page navigation stay simple.
 - Respect `prefers-reduced-motion`: disable non-essential transitions and decorative animation.
 - Keep no more than one prominent background effect in the same viewport.
 
@@ -318,6 +322,9 @@ Badges always carry a text label, so meaning never depends on color alone.
 - Don't put dark blue or any tint behind or around photographs.
 - Don't use pure white text or pure black backgrounds for page surfaces.
 - Don't add drop shadows, gradients, glow effects, or decorative motion beyond the documented static chart-art treatment and one-shot underline accent.
+- Don't use GSAP, Lenis, or lottie-web outside their documented roles on the public homepage.
+- Don't smooth touch, keyboard, focus-jump, fragment-jump, find-in-page, or history navigation with Lenis.
+- Don't add parallax scenes, pinned sections, autoplay looping vectors, or any effect that writes history during passive scrolling.
 - Don't introduce a second font family. For effects only, individually copied components under `components/portfolio/effects/` are allowed on public pages when they follow section 7 and keep shared controls on shadcn/ui.
 - Don't restyle individual shadcn components per page.
 

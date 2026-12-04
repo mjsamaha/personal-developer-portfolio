@@ -154,6 +154,14 @@
   }
 }
 
+.hero-flight-motif .cl {
+  stroke: var(--highlight) !important;
+}
+
+.hero-flight-motif > g:nth-of-type(2) .cl {
+  stroke: var(--primary) !important;
+}
+
 /* The hero accent rule is fully drawn by default; it only animates when motion is allowed. */
 @keyframes hero-rule-draw {
   from {

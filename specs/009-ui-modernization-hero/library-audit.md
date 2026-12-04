@@ -43,7 +43,7 @@ Date fetched: 2026-12-04
 
 - **Allowed to proceed (source gate):** Magic UI Border Beam, Motion Primitives Animated Background, Motion runtime, GSAP runtime/plugins, Lenis runtime, lottie-web runtime.
 - **Blocked by license terms for source commit in this repository:** Aceternity Grid/Dot source copy, React Bits SplitText source copy.
-- Governance Gate M remains separate from this audit and is still required before shipping GSAP/Lenis/lottie usage.
+- Governance Gate M was rechecked after the amendment merge (see section 6).
 
 
 ## 5) Deviation: static background
@@ -54,10 +54,18 @@ Aceternity Grid/Dot stays **fail** (licence). The static chart grid is instead a
 
 - Checked default branch: `origin/main`.
 - Constitution file on default branch: `.specify/memory/constitution.md`.
-- Constitution version: **1.0.0**.
-- Technology & Delivery Constraints currently state: **"Animations: Motion.dev."**
-- Required amendment status for GSAP, Lenis and lottie-web: **not merged**.
-- Amendment pull request reference: **none found in repository artifacts** (draft exists in `specs/009-ui-modernization-hero/governance-motion-pr-draft.md`).
+- Constitution version: **1.1.0**.
+- Technology & Delivery Constraints state that public-home animations may use Motion.dev, GSAP (including ScrollTrigger and SplitText), Lenis, and lottie-web.
+- Required amendment status for GSAP, Lenis and lottie-web: **merged**.
+- Amendment reference on default branch: commit `da65218` (repository history does not expose a PR number in commit metadata).
 
-**Result:** Gate M is **blocked**. Per T056, Phase 8 implementation stops here and T057–T066 remain unchecked for now.
+**Result:** Gate M is **open** for Phase 8 implementation.
+
+## 7) Original flight motif metadata (T060)
+
+- File: `components/portfolio/effects/flight-motif.json`
+- Authorship: original vector animation JSON authored in-repo on 2026-12-04 for this feature.
+- Canvas: 480x480.
+- Size: 5,329 bytes.
+- Contents check: shape layers only; no image assets, expressions, or remote references.
 
