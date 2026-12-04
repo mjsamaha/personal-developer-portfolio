@@ -1,5 +1,4 @@
-export type SectionId = "experience" | "education" | "skills" | "certifications" | "contact";
-export type SectionNavItem = { id: SectionId; label: string };
+export type SectionNavItem = { id: string; label: string };
 export type SectionRegistration = SectionNavItem & { visible: boolean };
 
 // Only sections that will actually render get a nav entry, in page order.

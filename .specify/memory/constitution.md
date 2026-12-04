@@ -14,6 +14,8 @@ Follow-up TODOs:
   - TODO(REVIEW_STATUS): decide whether "review" is an enforced step or only a label.
   - Note: the request referenced docs/Tech_Stack_v2.md and High-Level_Overview_v2.md; the
     actual files are "Tech Stack (v2).md" and "High-level application overview (v2).md".
+Amendments:
+  - 2026-12-04: MINOR expansion of allowed public-home motion engines (GSAP, Lenis, lottie-web)
 -->
 # Personal Developer Portfolio Constitution
 
@@ -120,8 +122,12 @@ Rationale: unpublished content leaking publicly is the highest-impact failure fo
 - Stack: Next.js (App Router), React, TypeScript, Convex (queries, mutations, actions), Clerk
   (Google SSO, JWT validated by Convex, single `admin` role), Cloudflare R2 via
   `@convex-dev/r2`, Tailwind, shadcn/ui, Vercel hosting, GitHub Actions CI.
-- Icons: Phosphor or Lucide. Animations: Motion.dev. Charts: Recharts (or Evil Charts) if
-  needed. Test tooling is chosen at Milestone 14 from Vitest, `convex-test`, Playwright.
+- Icons: Phosphor or Lucide.
+- Animations on the public homepage may use Motion.dev, GSAP (including ScrollTrigger and
+  SplitText), Lenis, and lottie-web, each only for its documented feature role.
+- Motion and effects MUST remain minimal and MUST respect reduced-motion.
+- Charts: Recharts (or Evil Charts) if needed. Test tooling is chosen at Milestone 14 from
+  Vitest, `convex-test`, Playwright.
 - Spending limits or alerts MUST be set on Convex, Vercel, and Cloudflare before launch.
   Free-tier figures in docs are approximate and MUST be re-checked against live pricing.
 - Production MUST use HTTPS, environment-based secrets, backups, and error monitoring.
@@ -150,4 +156,4 @@ Rationale: unpublished content leaking publicly is the highest-impact failure fo
 - Pull request reviews MUST verify compliance with this constitution; deviations MUST be
   justified in the spec, plan, or ADR.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-15 | **Last Amended**: 2026-11-15
+**Version**: 1.1.0 | **Ratified**: 2026-11-15 | **Last Amended**: 2026-12-04

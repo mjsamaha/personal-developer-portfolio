@@ -50,3 +50,14 @@ Date fetched: 2026-12-04
 
 Aceternity Grid/Dot stays **fail** (licence). The static chart grid is instead an original CSS implementation (components/portfolio/effects/chart-grid.tsx): two linear-gradients on `--effect-line` with a radial mask. No third-party source or dependency is added.
 
+## 6) Gate M check (T056)
+
+- Checked default branch: `origin/main`.
+- Constitution file on default branch: `.specify/memory/constitution.md`.
+- Constitution version: **1.0.0**.
+- Technology & Delivery Constraints currently state: **"Animations: Motion.dev."**
+- Required amendment status for GSAP, Lenis and lottie-web: **not merged**.
+- Amendment pull request reference: **none found in repository artifacts** (draft exists in `specs/009-ui-modernization-hero/governance-motion-pr-draft.md`).
+
+**Result:** Gate M is **blocked**. Per T056, Phase 8 implementation stops here and T057–T066 remain unchecked for now.
+

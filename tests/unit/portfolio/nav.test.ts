@@ -52,6 +52,19 @@ describe("buildSectionNav", () => {
       ]),
     ).toThrow("Duplicate section id: experience");
   });
+
+  it("supports adding a new section id without changing nav helpers", () => {
+    const nav = buildSectionNav([
+      ...sections({ experience: true }),
+      { id: "sample", label: "Sample", visible: true },
+    ]);
+    expect(nav.map((item) => item.id)).toEqual(["experience", "sample"]);
+  });
+
+  it("omits a custom section when it is marked hidden", () => {
+    const nav = buildSectionNav([{ id: "sample", label: "Sample", visible: false }]);
+    expect(nav).toEqual([]);
+  });
 });
 
 describe("buildHeroActions", () => {
