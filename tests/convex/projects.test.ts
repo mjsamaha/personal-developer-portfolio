@@ -13,6 +13,11 @@ import {
   type Status,
   type TestConvex,
 } from "./helpers/admin-contract";
+import {
+  expectNoValuesInAudit,
+  expectOneAudit,
+  expectRejectedWithoutAudit,
+} from "./helpers/audit-assertions";
 
 type SeedProject = {
   title: string;
@@ -1141,38 +1146,260 @@ describe("projects admin CRUD and lifecycle", () => {
     });
   });
 
-  describe("audit", () => {
-    it("writes exactly one record per successful mutation with the verified actor and no values", async () => {
-      const { t, valid } = await setup();
-      const created = must(await t.mutation(api.projects.adminCreate, valid));
-      const other = must(await t.mutation(api.projects.adminCreate, { ...valid, title: "Other" }));
+  describe("adminMove and adminSetFeatured", () => {
+    const published = (title: string, sortOrder: number, extra: Partial<SeedProject> = {}) =>
+      ({ title, sortOrder, status: "published", ...extra }) as const;
 
-      await t.mutation(api.projects.adminUpdate, { id: created._id, summary: "Changed summary" });
-      await t.mutation(api.projects.adminSetStatus, { id: created._id, status: "published" });
-      await t.mutation(api.projects.adminRemove, { id: created._id });
-      await t.mutation(api.projects.adminRemove, { id: other._id, confirmDelete: true });
+    it.each([
+      ["signed-out", undefined, "Unauthenticated"],
+      ["non-admin", OTHER_ID, "Forbidden"],
+    ] as const)("denies a %s caller without changing anything", async (_who, subject, error) => {
+      const { t: admin, web } = await setup();
+      const a = await seedProject(admin, { ...published("A", 0), categoryId: web });
+      const b = await seedProject(admin, { ...published("B", 1), categoryId: web });
+      const base = convexTest(schema, modules);
+      const caller = subject === undefined ? base : base.withIdentity({ subject });
+      const before = await projectRows(admin);
+
+      await expect(
+        caller.mutation(api.projects.adminMove, { id: b, direction: "up" }),
+      ).rejects.toThrow(error);
+      await expect(
+        caller.mutation(api.projects.adminSetFeatured, { id: a, featured: true }),
+      ).rejects.toThrow(error);
+
+      expect(await projectRows(admin)).toEqual(before);
+      expect(await auditRows(admin)).toHaveLength(0);
+    });
+
+    it("moves a project past its neighbor and shows the new public order", async () => {
+      const { t, web } = await setup();
+      await seedProject(t, { ...published("A", 0), categoryId: web });
+      await seedProject(t, { ...published("B", 1), categoryId: web });
+      const c = await seedProject(t, { ...published("C", 2), categoryId: web });
+      const listed = async () => titles((await t.query(api.projects.listPublished, {})).projects);
+
+      await expect(listed()).resolves.toEqual(["A", "B", "C"]);
+      await t.mutation(api.projects.adminMove, { id: c, direction: "up" });
+      await expect(listed()).resolves.toEqual(["A", "C", "B"]);
+      await t.mutation(api.projects.adminMove, { id: c, direction: "up" });
+      await expect(listed()).resolves.toEqual(["C", "A", "B"]);
+      await t.mutation(api.projects.adminMove, { id: c, direction: "down" });
+      await expect(listed()).resolves.toEqual(["A", "C", "B"]);
+    });
+
+    it("rejects moving past either end and leaves order and audit untouched", async () => {
+      const { t, web } = await setup();
+      const a = await seedProject(t, { ...published("A", 0), categoryId: web });
+      const b = await seedProject(t, { ...published("B", 1), categoryId: web });
+      const before = await projectRows(t);
+
+      await expect(t.mutation(api.projects.adminMove, { id: a, direction: "up" })).rejects.toThrow(
+        "already first",
+      );
+      await expect(
+        t.mutation(api.projects.adminMove, { id: b, direction: "down" }),
+      ).rejects.toThrow("already last");
+      expect(await projectRows(t)).toEqual(before);
+      expect(await auditRows(t)).toHaveLength(0);
+    });
+
+    it("rejects an unknown project", async () => {
+      const { t, web } = await setup();
+      const id = await seedProject(t, { ...published("Gone", 0), categoryId: web });
+      await t.run(async (ctx) => await ctx.db.delete(id));
+      await expect(t.mutation(api.projects.adminMove, { id, direction: "up" })).rejects.toThrow(
+        "was not found",
+      );
+      await expect(
+        t.mutation(api.projects.adminSetFeatured, { id, featured: true }),
+      ).rejects.toThrow("was not found");
+    });
+
+    it("keeps equal positions stable and moves between them predictably", async () => {
+      const { t, web } = await setup();
+      await seedProject(t, { ...published("Tie A", 0), categoryId: web });
+      await seedProject(t, { ...published("Tie B", 0), categoryId: web });
+      const c = await seedProject(t, { ...published("Tie C", 0), categoryId: web });
+      const listed = async () => titles((await t.query(api.projects.listPublished, {})).projects);
+
+      // Ties fall back to creation time, and repeated reads agree.
+      await expect(listed()).resolves.toEqual(["Tie A", "Tie B", "Tie C"]);
+      await expect(listed()).resolves.toEqual(["Tie A", "Tie B", "Tie C"]);
+
+      await t.mutation(api.projects.adminMove, { id: c, direction: "up" });
+      await expect(listed()).resolves.toEqual(["Tie A", "Tie C", "Tie B"]);
+      const positions = (await projectRows(t)).map((row) => row.sortOrder).sort();
+      expect(new Set(positions).size).toBe(3);
+    });
+
+    it("moves among all statuses, so unpublished projects keep their place", async () => {
+      const { t, web } = await setup();
+      const a = await seedProject(t, { ...published("A", 0), categoryId: web });
+      await seedProject(t, { title: "Draft", status: "draft", sortOrder: 1, categoryId: web });
+      await seedProject(t, { ...published("B", 2), categoryId: web });
+
+      await t.mutation(api.projects.adminMove, { id: a, direction: "down" });
+      const admin = await t.query(api.projects.adminList, {});
+      expect(titles(admin)).toEqual(["Draft", "A", "B"]);
+    });
+
+    it("features and unfeatures a project, which moves it first publicly", async () => {
+      const { t, web } = await setup();
+      await seedProject(t, { ...published("A", 0), categoryId: web });
+      const b = await seedProject(t, { ...published("B", 1), categoryId: web });
+      const c = await seedProject(t, { ...published("C", 2), categoryId: web });
+      const listed = async () => titles((await t.query(api.projects.listPublished, {})).projects);
+
+      const featured = await t.mutation(api.projects.adminSetFeatured, { id: c, featured: true });
+      expect(featured).toMatchObject({ featured: true });
+      await expect(listed()).resolves.toEqual(["C", "A", "B"]);
+
+      // Featured projects keep the saved order among themselves.
+      await t.mutation(api.projects.adminSetFeatured, { id: b, featured: true });
+      await expect(listed()).resolves.toEqual(["B", "C", "A"]);
+      await t.mutation(api.projects.adminMove, { id: c, direction: "up" });
+      await expect(listed()).resolves.toEqual(["C", "B", "A"]);
+
+      await t.mutation(api.projects.adminSetFeatured, { id: c, featured: false });
+      await expect(listed()).resolves.toEqual(["B", "A", "C"]);
+    });
+
+    it("writes one audit record per change and none when the value is unchanged", async () => {
+      const { t, web } = await setup();
+      const a = await seedProject(t, { ...published("A", 0), categoryId: web });
+      const b = await seedProject(t, { ...published("B", 1), categoryId: web });
+
+      await t.mutation(api.projects.adminSetFeatured, { id: a, featured: true });
+      await t.mutation(api.projects.adminSetFeatured, { id: a, featured: true });
+      await t.mutation(api.projects.adminMove, { id: b, direction: "up" });
 
       const rows = await auditRows(t);
-      expect(rows.map((row) => row.action)).toEqual([
-        "projects.create",
-        "projects.create",
-        "projects.update",
-        "projects.setStatus",
-        "projects.archive",
-        "projects.delete",
-      ]);
+      expect(rows.map((row) => row.action)).toEqual(["projects.setFeatured", "projects.move"]);
+      expect(rows.map((row) => row.changedFields)).toEqual([["featured"], ["sortOrder"]]);
+      expect(rows.map((row) => row.entityId)).toEqual([a, b]);
       for (const row of rows) {
         expect(row).toMatchObject({ actorId: "user_admin", entityTable: "projects" });
       }
-      expect(rows[2].changedFields).toEqual(["summary"]);
-      expect(rows[3].changedFields).toEqual(["status", "publishedAt"]);
-      expect(rows[4].changedFields).toEqual(["status"]);
-      expect(rows[5].changedFields).toEqual(["_deleted"]);
+    });
+  });
 
-      const serialized = JSON.stringify(rows);
-      for (const value of ["Changed summary", "A personal site", "Private-description-text"]) {
-        expect(serialized).not.toContain(value);
-      }
+  describe("audit", () => {
+    it("audits every successful change once with actor, entity, and field names only", async () => {
+      const { t, valid } = await setup();
+      const audit = (action: string, changedFields: string[], id: string) => ({
+        actorId: "user_admin",
+        action,
+        entityTable: "projects",
+        entityId: id,
+        changedFields,
+      });
+
+      const created = must(
+        await expectOneAudit(t, () => t.mutation(api.projects.adminCreate, valid), {
+          actorId: "user_admin",
+          action: "projects.create",
+          entityTable: "projects",
+          entityId: (result) => must(result)._id,
+          changedFields: [
+            "title",
+            "slug",
+            "summary",
+            "description",
+            "features",
+            "stage",
+            "categoryId",
+            "technologyIds",
+            "featured",
+            "sortOrder",
+            "status",
+          ],
+        }),
+      );
+      const other = must(await t.mutation(api.projects.adminCreate, { ...valid, title: "Other" }));
+      const id = created._id;
+
+      await expectOneAudit(
+        t,
+        () => t.mutation(api.projects.adminUpdate, { id, summary: "Changed summary" }),
+        audit("projects.update", ["summary"], id),
+      );
+      await expectOneAudit(
+        t,
+        () => t.mutation(api.projects.adminSetStatus, { id, status: "published" }),
+        audit("projects.setStatus", ["status", "publishedAt"], id),
+      );
+      await expectOneAudit(
+        t,
+        () => t.mutation(api.projects.adminSetFeatured, { id, featured: true }),
+        audit("projects.setFeatured", ["featured"], id),
+      );
+      await expectOneAudit(
+        t,
+        () => t.mutation(api.projects.adminMove, { id, direction: "down" }),
+        audit("projects.move", ["sortOrder"], id),
+      );
+      await expectOneAudit(
+        t,
+        () => t.mutation(api.projects.adminRemove, { id }),
+        audit("projects.archive", ["status"], id),
+      );
+      await expectOneAudit(
+        t,
+        () => t.mutation(api.projects.adminRemove, { id: other._id, confirmDelete: true }),
+        audit("projects.delete", ["_deleted"], other._id),
+      );
+
+      await expectNoValuesInAudit(t, [
+        "Changed summary",
+        "A personal site",
+        "Private-description-text",
+      ]);
+    });
+
+    it("leaves no audit record and no change when a mutation is rejected or denied", async () => {
+      const { t, valid } = await setup();
+      const base = convexTest(schema, modules);
+      const first = must(await t.mutation(api.projects.adminCreate, valid));
+      const second = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, title: "Second", slug: "second" }),
+      );
+
+      await expectRejectedWithoutAudit(
+        t,
+        () => t.mutation(api.projects.adminCreate, { ...valid, slug: "second" }),
+        "slug",
+      );
+      await expectRejectedWithoutAudit(
+        t,
+        () => t.mutation(api.projects.adminUpdate, { id: first._id, summary: "" }),
+        "summary",
+      );
+      await expectRejectedWithoutAudit(
+        t,
+        () => t.mutation(api.projects.adminRemove, { id: first._id }),
+        "confirmDelete",
+      );
+      await expectRejectedWithoutAudit(
+        t,
+        () => t.mutation(api.projects.adminMove, { id: first._id, direction: "up" }),
+        "already first",
+      );
+      await expectRejectedWithoutAudit(
+        t,
+        () => t.mutation(api.projects.adminMove, { id: second._id, direction: "down" }),
+        "already last",
+      );
+      await expectRejectedWithoutAudit(
+        t,
+        () => base.mutation(api.projects.adminSetFeatured, { id: first._id, featured: true }),
+        "Unauthenticated",
+      );
+      await expectRejectedWithoutAudit(
+        t,
+        () => base.mutation(api.projects.adminSetStatus, { id: first._id, status: "published" }),
+        "Unauthenticated",
+      );
     });
   });
 });

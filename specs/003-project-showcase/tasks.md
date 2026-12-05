@@ -142,12 +142,12 @@ App Router routes live under `app/`, reusable views under `components/`, backend
 
 ### Tests
 
-- [ ] T038 [P] [US7] Extend `tests/convex/projects.test.ts` after T031 with signed-out/non-admin denial for `adminMove` and `adminSetFeatured`, end-of-list handling, stable ties, and public order after each successful change.
+- [X] T038 [P] [US7] Extend `tests/convex/projects.test.ts` after T031 with signed-out/non-admin denial for `adminMove` and `adminSetFeatured`, end-of-list handling, stable ties, and public order after each successful change.
 
 ### Implementation
 
-- [ ] T039 [US7] After T019, add `adminMove` and `adminSetFeatured` to `convex/projects.ts` with `requireAdmin` first, shared ordering, and one audit entry per successful change. Sequence with other `convex/projects.ts` writes.
-- [ ] T040 [US7] After T021/T039, add labeled reorder controls and the featured toggle to `app/admin/projects/page.tsx`; retain status filtering and show clear mutation failures.
+- [X] T039 [US7] After T019, add `adminMove` and `adminSetFeatured` to `convex/projects.ts` with `requireAdmin` first, shared ordering, and one audit entry per successful change. Sequence with other `convex/projects.ts` writes.
+- [X] T040 [US7] After T021/T039, add labeled reorder controls and the featured toggle to `app/admin/projects/page.tsx`; retain status filtering and show clear mutation failures.
 
 ## Phase 10: User Story 8 - Every admin change is auditable (P2)
 

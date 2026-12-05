@@ -2,7 +2,13 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { sortProjects } from "../lib/projects/sort";
-import { blankToUndefined, changedFieldNames, keepOrClear, keepOrTrim } from "./lib/adminEntries";
+import {
+  blankToUndefined,
+  changedFieldNames,
+  keepOrClear,
+  keepOrTrim,
+  moveEntryAudited,
+} from "./lib/adminEntries";
 import { writeAudit } from "./lib/audit";
 import { requireAdmin } from "./lib/auth";
 import { listInAdminOrder, nextSortOrder } from "./lib/ordering";
@@ -416,6 +422,43 @@ export const adminSetStatus = mutation({
       changedFields,
     });
     return updated;
+  },
+});
+
+// Featured projects list first on the public page, ahead of the saved order.
+export const adminSetFeatured = mutation({
+  args: { id: v.id("projects"), featured: v.boolean() },
+  handler: async (ctx, args) => {
+    const actorId = await requireAdmin(ctx);
+    const existing = await requireProject(ctx, args.id);
+    // Setting the value it already has changes nothing, so it leaves no audit entry either.
+    if (existing.featured === args.featured) {
+      return existing;
+    }
+
+    await ctx.db.patch(args.id, { featured: args.featured, updatedAt: Date.now() });
+    const updated = await ctx.db.get(args.id);
+    if (updated === null) {
+      throwFieldError("id", "was not found");
+    }
+    await writeAudit(ctx, {
+      actorId,
+      action: "projects.setFeatured",
+      entityTable: "projects",
+      entityId: args.id,
+      changedFields: ["featured"],
+    });
+    return updated;
+  },
+});
+
+// Swaps with the neighbor in admin order across every status; the public list applies the
+// featured-first comparator on top of this order.
+export const adminMove = mutation({
+  args: { id: v.id("projects"), direction: v.union(v.literal("up"), v.literal("down")) },
+  handler: async (ctx, args) => {
+    const actorId = await requireAdmin(ctx);
+    return await moveEntryAudited(ctx, actorId, "projects", args.id, args.direction);
   },
 });
 

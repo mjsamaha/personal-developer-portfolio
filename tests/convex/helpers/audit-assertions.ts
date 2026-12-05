@@ -1,7 +1,17 @@
 import { expect } from "vitest";
 import type { TestConvex } from "./admin-contract";
 
-const CONTENT_TABLES = ["profile", "experiences", "education", "skills", "certifications"] as const;
+const CONTENT_TABLES = [
+  "profile",
+  "experiences",
+  "education",
+  "skills",
+  "certifications",
+  "projects",
+  "projectCategories",
+  "projectTechnologies",
+  "projectTechnologyMemberships",
+] as const;
 
 export type ExpectedAudit<T> = {
   actorId: string;

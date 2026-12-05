@@ -11,6 +11,11 @@ import {
   OTHER_ID,
   useAdminAllowList,
 } from "./helpers/admin-contract";
+import {
+  expectNoValuesInAudit,
+  expectOneAudit,
+  expectRejectedWithoutAudit,
+} from "./helpers/audit-assertions";
 
 function category(name: string, sortOrder: number) {
   return { name, nameKey: name.toLowerCase(), slug: name.toLowerCase(), sortOrder };
@@ -215,26 +220,65 @@ describe("projectCategories writes", () => {
     expect(await t.query(api.projectCategories.adminList, {})).toEqual([]);
   });
 
-  it("writes exactly one audit record per successful write, with names only", async () => {
+  it("audits each write once with actor, entity, and field names only, and rejects leave none", async () => {
     const t = adminTest();
-    const web = must(await t.mutation(api.projectCategories.adminCreate, { name: "Secret Name" }));
-    await t.mutation(api.projectCategories.adminCreate, { name: "Other" });
-    await t.mutation(api.projectCategories.adminUpdate, { id: web._id, name: "Renamed Secret" });
-    await t.mutation(api.projectCategories.adminMove, { id: web._id, direction: "down" });
-    await t.mutation(api.projectCategories.adminRemove, { id: web._id });
+    const base = convexTest(schema, modules);
+    const audit = (action: string, changedFields: string[], id: string) => ({
+      actorId: "user_admin",
+      action,
+      entityTable: "projectCategories",
+      entityId: id,
+      changedFields,
+    });
+    const auditCreate = (changedFields: string[]) => ({
+      ...audit("projectCategories.create", changedFields, ""),
+      entityId: (result: { _id: string } | null) => must(result)._id,
+    });
 
-    const rows = await auditRows(t);
-    expect(rows.map((row) => row.action)).toEqual([
-      "projectCategories.create",
-      "projectCategories.create",
-      "projectCategories.update",
-      "projectCategories.move",
-      "projectCategories.delete",
-    ]);
-    expect(rows[2].changedFields).toEqual(["name"]);
-    for (const row of rows) {
-      expect(row).toMatchObject({ actorId: "user_admin", entityTable: "projectCategories" });
-    }
-    expect(JSON.stringify(rows)).not.toContain("Secret");
+    const web = must(
+      await expectOneAudit(
+        t,
+        () => t.mutation(api.projectCategories.adminCreate, { name: "Secret Name" }),
+        auditCreate(["name", "slug", "sortOrder"]),
+      ),
+    );
+    await expectOneAudit(
+      t,
+      () => t.mutation(api.projectCategories.adminCreate, { name: "Other" }),
+      auditCreate(["name", "slug", "sortOrder"]),
+    );
+    await expectOneAudit(
+      t,
+      () => t.mutation(api.projectCategories.adminUpdate, { id: web._id, name: "Renamed Secret" }),
+      audit("projectCategories.update", ["name"], web._id),
+    );
+    await expectOneAudit(
+      t,
+      () => t.mutation(api.projectCategories.adminMove, { id: web._id, direction: "down" }),
+      audit("projectCategories.move", ["sortOrder"], web._id),
+    );
+
+    await expectRejectedWithoutAudit(
+      t,
+      () => t.mutation(api.projectCategories.adminMove, { id: web._id, direction: "down" }),
+      "already last",
+    );
+    await expectRejectedWithoutAudit(
+      t,
+      () => t.mutation(api.projectCategories.adminCreate, { name: "OTHER" }),
+      "name",
+    );
+    await expectRejectedWithoutAudit(
+      t,
+      () => base.mutation(api.projectCategories.adminRemove, { id: web._id }),
+      "Unauthenticated",
+    );
+
+    await expectOneAudit(
+      t,
+      () => t.mutation(api.projectCategories.adminRemove, { id: web._id }),
+      audit("projectCategories.delete", ["_deleted"], web._id),
+    );
+    await expectNoValuesInAudit(t, ["Secret", "secret"]);
   });
 });
