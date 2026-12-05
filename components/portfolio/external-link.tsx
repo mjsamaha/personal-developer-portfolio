@@ -1,34 +1,28 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { LinkButton } from "@/components/link-button";
 
 type ExternalLinkProps = {
   href: string;
   children: ReactNode;
-  variant?: "default" | "outline" | "secondary" | "ghost";
   size?: "default" | "sm" | "lg";
   className?: string;
 };
 
-// A real <a> styled as a shadcn button, opened safely in a new tab (no opener, no referrer).
-export function ExternalLink({
-  href,
-  children,
-  variant = "outline",
-  size = "default",
-  className,
-}: ExternalLinkProps) {
+// A LinkButton opened safely in a new tab (no opener, no referrer).
+export function ExternalLink({ href, children, size = "default", className }: ExternalLinkProps) {
   return (
-    <a
+    <LinkButton
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       referrerPolicy="no-referrer"
-      className={buttonVariants({ variant, size, className })}
+      size={size}
+      className={className}
+      icon={ArrowUpRight}
     >
       {children}
-      <ArrowUpRight data-icon="inline-end" aria-hidden="true" className="text-muted-foreground" />
       <span className="sr-only"> (opens in a new tab)</span>
-    </a>
+    </LinkButton>
   );
 }

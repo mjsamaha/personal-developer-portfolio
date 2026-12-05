@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { LinkButton } from "@/components/link-button";
 import {
   CLEAR_FILTERS_HREF,
   hasActiveFilters,
@@ -18,15 +18,18 @@ function FilterLink({ href, selected, label }: { href: string; selected: boolean
   // A plain anchor on purpose: every change is a document navigation, so no prefetched or cached
   // response can replay a stale list, and it works without any script.
   return (
-    <a
+    <LinkButton
       href={href}
+      size="sm"
       aria-current={selected ? "true" : undefined}
-      className={buttonVariants({ variant: selected ? "default" : "outline", size: "sm" })}
+      selected={selected}
+      // Selection is also shown by the check mark and hidden text, not only the tint.
+      icon={selected ? Check : undefined}
+      iconPosition="start"
     >
-      {selected ? <Check data-icon="inline-start" aria-hidden="true" /> : null}
       {label}
       {selected ? <span className="sr-only"> (selected)</span> : null}
-    </a>
+    </LinkButton>
   );
 }
 
@@ -89,9 +92,9 @@ export function ProjectFilters({ options, activeFilters }: ProjectFiltersProps) 
       ) : null}
       {hasActiveFilters(activeFilters) ? (
         <p>
-          <a href={CLEAR_FILTERS_HREF} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <LinkButton href={CLEAR_FILTERS_HREF} size="sm">
             Clear all filters
-          </a>
+          </LinkButton>
         </p>
       ) : null}
     </nav>

@@ -1,6 +1,6 @@
 import { ArrowUp } from "lucide-react";
+import { LinkButton } from "@/components/link-button";
 import { ExternalLink } from "@/components/portfolio/external-link";
-import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { ContactLink } from "@/lib/portfolio/contact";
 
@@ -24,14 +24,13 @@ export function SiteFooter({ name, year, links }: SiteFooterProps) {
 
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-1">
           {links.map((link) => (
-            <ExternalLink key={`${link.kind}-${link.url}`} href={link.url} variant="ghost">
+            <ExternalLink key={`${link.kind}-${link.url}`} href={link.url}>
               {link.label}
             </ExternalLink>
           ))}
-          <a href="#top" className={buttonVariants({ variant: "ghost" })}>
+          <LinkButton href="#top" icon={ArrowUp}>
             Back to top
-            <ArrowUp data-icon="inline-end" aria-hidden="true" className="text-muted-foreground" />
-          </a>
+          </LinkButton>
         </nav>
       </div>
     </footer>

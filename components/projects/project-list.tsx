@@ -1,5 +1,5 @@
 import { ProjectCard, type ProjectCardData } from "@/components/projects/project-card";
-import { buttonVariants } from "@/components/ui/button";
+import { LinkButton } from "@/components/link-button";
 import { CLEAR_FILTERS_HREF } from "@/lib/projects/filters";
 
 // A neutral state, not an error: nothing is published yet.
@@ -22,9 +22,7 @@ function NoMatches() {
       <p className="max-w-[60ch] leading-[1.65] text-muted-foreground">
         Try removing a filter, or clear them all to see every project.
       </p>
-      <a href={CLEAR_FILTERS_HREF} className={buttonVariants({ variant: "outline" })}>
-        Clear all filters
-      </a>
+      <LinkButton href={CLEAR_FILTERS_HREF}>Clear all filters</LinkButton>
     </div>
   );
 }

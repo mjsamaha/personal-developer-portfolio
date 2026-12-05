@@ -4,9 +4,9 @@ import { ChartGrid } from "@/components/portfolio/effects/chart-grid";
 import { FlightMotif } from "@/components/portfolio/effects/flight-motif";
 import { SplitHeadline } from "@/components/portfolio/effects/split-headline";
 import { ExternalLink } from "@/components/portfolio/external-link";
+import { LinkButton } from "@/components/link-button";
 import { MarkdownContent } from "@/components/markdown-content";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import type { ContactLink } from "@/lib/portfolio/contact";
 import { buildHeroContent } from "@/lib/portfolio/hero-content";
 import type { HeroActions } from "@/lib/portfolio/nav";
@@ -222,25 +222,17 @@ export function ProfileIntro({
             {hasActions ? (
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 {actions.primary ? (
-                  <a href={actions.primary.href} className={buttonVariants({ size: "lg" })}>
+                  <LinkButton href={actions.primary.href} size="lg">
                     {actions.primary.label}
-                  </a>
+                  </LinkButton>
                 ) : null}
                 {actions.secondary ? (
-                  <a
-                    href={actions.secondary.href}
-                    className={buttonVariants({ variant: "outline", size: "lg" })}
-                  >
+                  <LinkButton href={actions.secondary.href} size="lg">
                     {actions.secondary.label}
-                  </a>
+                  </LinkButton>
                 ) : null}
                 {links.map((link) => (
-                  <ExternalLink
-                    key={`${link.kind}-${link.url}`}
-                    href={link.url}
-                    variant="ghost"
-                    size="lg"
-                  >
+                  <ExternalLink key={`${link.kind}-${link.url}`} href={link.url} size="lg">
                     {link.label}
                   </ExternalLink>
                 ))}

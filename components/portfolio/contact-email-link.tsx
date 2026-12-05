@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Mail } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { LinkButton } from "@/components/link-button";
 
 type ContactEmailLinkProps = {
   user: string;
@@ -22,18 +22,16 @@ export function ContactEmailLink({ user, domain }: ContactEmailLinkProps) {
 
   if (!hydrated) {
     return (
-      <span className={buttonVariants({ variant: "outline" })}>
-        <Mail aria-hidden="true" className="text-muted-foreground" />
+      <LinkButton icon={Mail} iconPosition="start">
         {user} [at] {domain.split(".").join(" [dot] ")}
-      </span>
+      </LinkButton>
     );
   }
 
   const address = `${user}@${domain}`;
   return (
-    <a href={`mailto:${address}`} className={buttonVariants({ variant: "outline" })}>
-      <Mail aria-hidden="true" className="text-muted-foreground" />
+    <LinkButton href={`mailto:${address}`} icon={Mail} iconPosition="start">
       {address}
-    </a>
+    </LinkButton>
   );
 }
