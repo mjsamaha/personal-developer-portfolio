@@ -22,6 +22,7 @@ import type * as lib_validators from "../lib/validators.js";
 import type * as profile from "../profile.js";
 import type * as projectCategories from "../projectCategories.js";
 import type * as projectTechnologies from "../projectTechnologies.js";
+import type * as projects from "../projects.js";
 import type * as skills from "../skills.js";
 
 import type {
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   profile: typeof profile;
   projectCategories: typeof projectCategories;
   projectTechnologies: typeof projectTechnologies;
+  projects: typeof projects;
   skills: typeof skills;
 }>;
 

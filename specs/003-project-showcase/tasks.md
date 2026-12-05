@@ -41,13 +41,13 @@ App Router routes live under `app/`, reusable views under `components/`, backend
 
 ### Tests
 
-- [ ] T009 [P] [US1] Add the anonymous `listPublished` contract cases to `tests/convex/projects.test.ts`: only published entries, expected card data, no unpublished taxonomy options, and stable featured/order/tie behavior.
+- [X] T009 [P] [US1] Add the anonymous `listPublished` contract cases to `tests/convex/projects.test.ts`: only published entries, expected card data, no unpublished taxonomy options, and stable featured/order/tie behavior.
 
 ### Implementation
 
-- [ ] T010 [US1] Implement `listPublished` in `convex/projects.ts` using `by_status_sortOrder` constrained to published and the T004 comparator. Return project cards, published-only filter options, and initially empty active filters; add indexed filter arguments in US5 and cover data in US4.
-- [ ] T011 [P] [US1] Build `components/projects/project-card.tsx`, `components/projects/project-list.tsx`, and `components/projects/stage-label.tsx` from the public shape in `specs/003-project-showcase/contracts/backend-functions.md`: title, summary, taxonomy, stage text, featured indicator, plain detail link, and neutral no-projects state. Image handling arrives in US4.
-- [ ] T012 [US1] After T010 and T011, create `app/projects/page.tsx` with static metadata and a request-time Server Component under Suspense where required; await `connection()` before the uncached Convex query. Never embed published data in static chrome or prefetch a project response.
+- [X] T010 [US1] Implement `listPublished` in `convex/projects.ts` using `by_status_sortOrder` constrained to published and the T004 comparator. Return project cards, published-only filter options, and initially empty active filters; add indexed filter arguments in US5 and cover data in US4.
+- [X] T011 [P] [US1] Build `components/projects/project-card.tsx`, `components/projects/project-list.tsx`, and `components/projects/stage-label.tsx` from the public shape in `specs/003-project-showcase/contracts/backend-functions.md`: title, summary, taxonomy, stage text, featured indicator, plain detail link, and neutral no-projects state. Image handling arrives in US4.
+- [X] T012 [US1] After T010 and T011, create `app/projects/page.tsx` with static metadata and a request-time Server Component under Suspense where required; await `connection()` before the uncached Convex query. Never embed published data in static chrome or prefetch a project response.
 
 ## Phase 4: User Story 2 - Visitor reads project details (P1)
 
@@ -57,14 +57,14 @@ App Router routes live under `app/`, reusable views under `components/`, backend
 
 ### Tests
 
-- [ ] T013 [P] [US2] Add `getPublishedBySlug` and `listPublishedSlugs` contract cases in `tests/convex/projects.test.ts` after T009: identical null for all non-public addresses, correct detail projection, and no unpublished sitemap slugs.
+- [X] T013 [P] [US2] Add `getPublishedBySlug` and `listPublishedSlugs` contract cases in `tests/convex/projects.test.ts` after T009: identical null for all non-public addresses, correct detail projection, and no unpublished sitemap slugs.
 
 ### Implementation
 
-- [ ] T014 [US2] Implement `getPublishedBySlug` via `by_status_slug` using both fields, and `listPublishedSlugs` via `by_status_sortOrder` constrained to published, in `convex/projects.ts` after T010. Return only safe public fields and `{ slug, updatedAt }` for the sitemap; US4 adds scoped image data.
-- [ ] T015 [P] [US2] Build `components/projects/project-detail-sections.tsx` after T005/T011: detail fields, optional sections omitted entirely, inert Markdown without inline images, and secure repository/live/documentation links with `target="_blank"` and `rel="noopener noreferrer"`.
-- [ ] T016 [US2] Create `app/projects/[slug]/page.tsx` after T014 and T015. Fetch uncached data at request time for both detail and metadata; return the same `notFound()` outcome and no project-specific metadata for all non-public addresses.
-- [ ] T017 [P] [US2] Add request-time `app/sitemap.ts` and expose it through `app/robots.ts` after T014. Use the canonical site origin, include `/projects` and only published detail URLs, and keep admin and media URLs out.
+- [X] T014 [US2] Implement `getPublishedBySlug` via `by_status_slug` using both fields, and `listPublishedSlugs` via `by_status_sortOrder` constrained to published, in `convex/projects.ts` after T010. Return only safe public fields and `{ slug, updatedAt }` for the sitemap; US4 adds scoped image data.
+- [X] T015 [P] [US2] Build `components/projects/project-detail-sections.tsx` after T005/T011: detail fields, optional sections omitted entirely, inert Markdown without inline images, and secure repository/live/documentation links with `target="_blank"` and `rel="noopener noreferrer"`.
+- [X] T016 [US2] Create `app/projects/[slug]/page.tsx` after T014 and T015. Fetch uncached data at request time for both detail and metadata; return the same `notFound()` outcome and no project-specific metadata for all non-public addresses.
+- [X] T017 [P] [US2] Add request-time `app/sitemap.ts` and expose it through `app/robots.ts` after T014. Use the canonical site origin, include `/projects` and only published detail URLs, and keep admin and media URLs out.
 
 ## Phase 5: User Story 3 - Admin authors and publishes projects (P1)
 
