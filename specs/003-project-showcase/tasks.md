@@ -111,12 +111,12 @@ App Router routes live under `app/`, reusable views under `components/`, backend
 
 ### Tests
 
-- [ ] T031 [P] [US5] Extend `tests/convex/projects.test.ts` after T018 with category/technology/combined filters, deduplicated matches, ordered published-only options, mixed-invalid and all-invalid normalization, and valid selections returning no matches.
+- [X] T031 [P] [US5] Extend `tests/convex/projects.test.ts` after T018 with category/technology/combined filters, deduplicated matches, ordered published-only options, mixed-invalid and all-invalid normalization, and valid selections returning no matches.
 
 ### Implementation
 
-- [ ] T032 [US5] After T010/T019, extend `listPublished` in `convex/projects.ts` to return options and normalized active filters in the same snapshot. Use `by_status_categoryId` for category-only and `by_status_technologyId_categoryId` for each selected technology, union/deduplicate by project ID, confirm published parents, and keep the standard order. Do not scan projects for technology matches. Sequence shared-file edits with US4.
-- [ ] T033 [US5] After T012/T032, add `components/projects/project-filters.tsx` and integrate in `app/projects/page.tsx`. Read/write `?category=` and comma-separated `?tech=`; change selections through document navigation without a submit step or cached RSC replay. Offer only returned options, distinguish both empty states, and support a clear-all action.
+- [X] T032 [US5] After T010/T019, extend `listPublished` in `convex/projects.ts` to return options and normalized active filters in the same snapshot. Use `by_status_categoryId` for category-only and `by_status_technologyId_categoryId` for each selected technology, union/deduplicate by project ID, confirm published parents, and keep the standard order. Do not scan projects for technology matches. Sequence shared-file edits with US4.
+- [X] T033 [US5] After T012/T032, add `components/projects/project-filters.tsx` and integrate in `app/projects/page.tsx`. Read/write `?category=` and comma-separated `?tech=`; change selections through document navigation without a submit step or cached RSC replay. Offer only returned options, distinguish both empty states, and support a clear-all action.
 
 ## Phase 8: User Story 6 - Admin manages categories and technologies (P2)
 

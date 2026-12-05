@@ -5,21 +5,35 @@ import { fetchQuery } from "convex/nextjs";
 import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import { ProjectFilters } from "@/components/projects/project-filters";
 import { ProjectList } from "@/components/projects/project-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { hasActiveFilters, parseProjectFilters } from "@/lib/projects/filters";
 
 export const metadata: Metadata = {
   title: "Projects",
   description: "Software projects, with their goals, features, and technology.",
 };
 
+type ProjectsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
 // Published state must be read on every request: a project that is unpublished has to disappear
 // from the next load, so nothing here is cached and the data is not part of the static shell.
-async function PublishedProjects() {
+// The query string is request data too, so it is read here under Suspense, not in the shell.
+async function PublishedProjects({ searchParams }: ProjectsPageProps) {
   await connection();
-  const { projects } = await fetchQuery(api.projects.listPublished, {});
-  return <ProjectList projects={projects} />;
+  const requested = parseProjectFilters(await searchParams);
+  const { projects, options, activeFilters } = await fetchQuery(api.projects.listPublished, {
+    ...(requested.categorySlug !== null && { categorySlug: requested.categorySlug }),
+    ...(requested.technologySlugs.length > 0 && { technologySlugs: requested.technologySlugs }),
+  });
+  return (
+    <>
+      <ProjectFilters options={options} activeFilters={activeFilters} />
+      <ProjectList projects={projects} filtered={hasActiveFilters(activeFilters)} />
+    </>
+  );
 }
 
 function ProjectsFallback() {
@@ -31,7 +45,7 @@ function ProjectsFallback() {
   );
 }
 
-export default function ProjectsPage() {
+export default function ProjectsPage({ searchParams }: ProjectsPageProps) {
   return (
     <div className="flex min-h-svh flex-col">
       <a
@@ -51,7 +65,7 @@ export default function ProjectsPage() {
           </h1>
         </div>
         <Suspense fallback={<ProjectsFallback />}>
-          <PublishedProjects />
+          <PublishedProjects searchParams={searchParams} />
         </Suspense>
       </main>
     </div>

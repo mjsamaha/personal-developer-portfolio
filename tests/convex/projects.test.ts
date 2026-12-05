@@ -218,6 +218,177 @@ describe("projects.listPublished", () => {
   });
 });
 
+describe("projects.listPublished filters", () => {
+  // Memberships are written by the admin mutations in production; seeded rows mirror them here.
+  async function seedWithMemberships(t: TestConvex, project: SeedProject) {
+    const id = await seedProject(t, project);
+    await t.run(async (ctx) => {
+      for (const technologyId of project.technologyIds ?? []) {
+        await ctx.db.insert("projectTechnologyMemberships", {
+          projectId: id,
+          technologyId,
+          categoryId: project.categoryId,
+          status: project.status,
+        });
+      }
+    });
+    return id;
+  }
+
+  async function seedCatalog() {
+    const t = convexTest(schema, modules);
+    const web = await seedCategory(t, "Web", 0);
+    const library = await seedCategory(t, "Library", 1);
+    const react = await seedTechnology(t, "React");
+    const astro = await seedTechnology(t, "Astro");
+    const rust = await seedTechnology(t, "Rust");
+    const secret = await seedTechnology(t, "Secret");
+    const published = { status: "published" } as const;
+    await seedWithMemberships(t, {
+      ...published,
+      title: "Web React",
+      sortOrder: 0,
+      categoryId: web,
+      technologyIds: [react],
+    });
+    await seedWithMemberships(t, {
+      ...published,
+      title: "Web both",
+      sortOrder: 1,
+      categoryId: web,
+      technologyIds: [react, astro],
+    });
+    await seedWithMemberships(t, {
+      ...published,
+      title: "Library Astro",
+      sortOrder: 2,
+      categoryId: library,
+      technologyIds: [astro],
+    });
+    await seedWithMemberships(t, {
+      ...published,
+      title: "Library plain",
+      sortOrder: 3,
+      categoryId: library,
+    });
+    await seedWithMemberships(t, {
+      status: "draft",
+      title: "Hidden draft",
+      categoryId: web,
+      technologyIds: [secret],
+    });
+    await seedWithMemberships(t, {
+      status: "archived",
+      title: "Hidden archived",
+      categoryId: web,
+      technologyIds: [rust, react],
+    });
+    return t;
+  }
+
+  const filtered = (t: TestConvex, args: { categorySlug?: string; technologySlugs?: string[] }) =>
+    t.query(api.projects.listPublished, args);
+
+  it("filters by category alone and reports it as active", async () => {
+    const t = await seedCatalog();
+    const result = await filtered(t, { categorySlug: "library" });
+    expect(titles(result.projects)).toEqual(["Library Astro", "Library plain"]);
+    expect(result.activeFilters).toEqual({ categorySlug: "library", technologySlugs: [] });
+  });
+
+  it("filters by one technology and ignores unpublished memberships", async () => {
+    const t = await seedCatalog();
+    const result = await filtered(t, { technologySlugs: ["react"] });
+    expect(titles(result.projects)).toEqual(["Web React", "Web both"]);
+  });
+
+  it("matches any selected technology without repeating a project", async () => {
+    const t = await seedCatalog();
+    const result = await filtered(t, { technologySlugs: ["astro", "react", "astro"] });
+    expect(titles(result.projects)).toEqual(["Web React", "Web both", "Library Astro"]);
+    expect(result.activeFilters.technologySlugs).toEqual(["astro", "react"]);
+  });
+
+  it("requires the category and any selected technology together", async () => {
+    const t = await seedCatalog();
+    const result = await filtered(t, {
+      categorySlug: "library",
+      technologySlugs: ["astro", "react"],
+    });
+    expect(titles(result.projects)).toEqual(["Library Astro"]);
+    expect(result.activeFilters).toEqual({
+      categorySlug: "library",
+      technologySlugs: ["astro", "react"],
+    });
+  });
+
+  it("keeps featured-first order within a filtered list", async () => {
+    const t = await seedCatalog();
+    const web = await seedCategory(t, "Tools", 5);
+    const react = await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("projectTechnologies")
+        .withIndex("by_slug", (q) => q.eq("slug", "react"))
+        .first();
+      return must(row)._id;
+    });
+    await seedWithMemberships(t, {
+      status: "published",
+      title: "Featured react",
+      sortOrder: 99,
+      featured: true,
+      categoryId: web,
+      technologyIds: [react],
+    });
+    const result = await filtered(t, { technologySlugs: ["react"] });
+    expect(titles(result.projects)).toEqual(["Featured react", "Web React", "Web both"]);
+  });
+
+  it("drops only invalid values and keeps the valid ones", async () => {
+    const t = await seedCatalog();
+    const result = await filtered(t, {
+      categorySlug: "web",
+      technologySlugs: ["react", "unknown", "secret", "rust"],
+    });
+    expect(titles(result.projects)).toEqual(["Web React", "Web both"]);
+    expect(result.activeFilters).toEqual({ categorySlug: "web", technologySlugs: ["react"] });
+
+    // An unknown category is dropped while a valid technology still applies.
+    const mixed = await filtered(t, { categorySlug: "nope", technologySlugs: ["astro"] });
+    expect(titles(mixed.projects)).toEqual(["Web both", "Library Astro"]);
+    expect(mixed.activeFilters).toEqual({ categorySlug: null, technologySlugs: ["astro"] });
+  });
+
+  it("falls back to the full list when every value is invalid", async () => {
+    const t = await seedCatalog();
+    const unfiltered = await filtered(t, {});
+    const result = await filtered(t, {
+      categorySlug: "unknown",
+      technologySlugs: ["secret", "rust", "unknown"],
+    });
+    expect(titles(result.projects)).toEqual(titles(unfiltered.projects));
+    expect(result.activeFilters).toEqual({ categorySlug: null, technologySlugs: [] });
+  });
+
+  it("keeps valid selections that match nothing active, with the full options", async () => {
+    const t = await seedCatalog();
+    const none = await filtered(t, { categorySlug: "library", technologySlugs: ["react"] });
+    expect(none.projects).toEqual([]);
+    expect(none.activeFilters).toEqual({ categorySlug: "library", technologySlugs: ["react"] });
+    expect(none.options.categories.map((option) => option.name)).toEqual(["Web", "Library"]);
+    expect(none.options.technologies.map((option) => option.name)).toEqual(["Astro", "React"]);
+  });
+
+  it("offers ordered published-only options whatever the filters", async () => {
+    const t = await seedCatalog();
+    const { options } = await filtered(t, { categorySlug: "library", technologySlugs: ["astro"] });
+    expect(options.categories.map((option) => option.slug)).toEqual(["web", "library"]);
+    expect(options.technologies.map((option) => option.slug)).toEqual(["astro", "react"]);
+    expect(JSON.stringify(options)).not.toContain("Secret");
+    expect(JSON.stringify(options)).not.toContain("Rust");
+  });
+});
+
 describe("projects.getPublishedBySlug", () => {
   const fullProject: Omit<SeedProject, "categoryId"> = {
     title: "Full Project",

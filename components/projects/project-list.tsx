@@ -1,4 +1,6 @@
 import { ProjectCard, type ProjectCardData } from "@/components/projects/project-card";
+import { buttonVariants } from "@/components/ui/button";
+import { CLEAR_FILTERS_HREF } from "@/lib/projects/filters";
 
 // A neutral state, not an error: nothing is published yet.
 function NoProjects() {
@@ -12,9 +14,30 @@ function NoProjects() {
   );
 }
 
-export function ProjectList({ projects }: { projects: ProjectCardData[] }) {
+// Distinct from NoProjects: projects exist, but the chosen filters match none of them.
+function NoMatches() {
+  return (
+    <div role="status" className="flex flex-col items-start gap-2">
+      <h2 className="text-xl font-semibold">No projects match these filters</h2>
+      <p className="max-w-[60ch] leading-[1.65] text-muted-foreground">
+        Try removing a filter, or clear them all to see every project.
+      </p>
+      <a href={CLEAR_FILTERS_HREF} className={buttonVariants({ variant: "outline" })}>
+        Clear all filters
+      </a>
+    </div>
+  );
+}
+
+export function ProjectList({
+  projects,
+  filtered = false,
+}: {
+  projects: ProjectCardData[];
+  filtered?: boolean;
+}) {
   if (projects.length === 0) {
-    return <NoProjects />;
+    return filtered ? <NoMatches /> : <NoProjects />;
   }
 
   return (

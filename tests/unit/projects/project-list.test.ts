@@ -16,8 +16,8 @@ const project = (overrides: Partial<ProjectCardData> = {}): ProjectCardData => (
   ...overrides,
 });
 
-const render = (projects: ProjectCardData[]) =>
-  renderToStaticMarkup(createElement(ProjectList, { projects }));
+const render = (projects: ProjectCardData[], filtered = false) =>
+  renderToStaticMarkup(createElement(ProjectList, { projects, filtered }));
 
 describe("ProjectList", () => {
   it("shows a neutral explanation, not an error, when nothing is published", () => {
@@ -25,6 +25,13 @@ describe("ProjectList", () => {
     expect(html).toContain("No projects published yet");
     expect(html).not.toContain("<ul");
     expect(html).not.toContain('role="alert"');
+  });
+
+  it("distinguishes filters that match nothing and offers a way to clear them", () => {
+    const html = render([], true);
+    expect(html).toContain("No projects match these filters");
+    expect(html).not.toContain("No projects published yet");
+    expect(html).toContain('href="/projects"');
   });
 
   it("links each card to its detail address with a plain anchor", () => {

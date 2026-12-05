@@ -82,10 +82,15 @@ export const listPublishedSlugs = query({
 
 // Public read for the projects page. It only ever reads rows through the published branch of the
 // status index, so unpublished projects, and the categories and technologies only they use,
-// never reach the result. Filters (US5) and cover images (US4) extend this shape later.
+// never reach the result. Filter options and the normalized active filters come from the same
+// snapshot as the matches. Filter values that are not offered are dropped one at a time; cover
+// images (US4) extend this shape later.
 export const listPublished = query({
-  args: {},
-  handler: async (ctx) => {
+  args: {
+    categorySlug: v.optional(v.string()),
+    technologySlugs: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, args) => {
     const published = await ctx.db
       .query("projects")
       .withIndex("by_status_sortOrder", (q) => q.eq("status", "published"))
@@ -115,7 +120,7 @@ export const listPublished = query({
 
     const asPublic = ({ slug, name }: Taxonomy): Taxonomy => ({ slug, name });
 
-    const projects = sortProjects(published).flatMap((project) => {
+    const listed = sortProjects(published).flatMap((project) => {
       const category = categories.get(project.categoryId);
       // Deleting a category that a project uses is refused, so this only guards a broken reference.
       if (category === undefined) {
@@ -139,24 +144,60 @@ export const listPublished = query({
     });
 
     // Options come only from projects that are listed, so they cannot name anything unpublished.
-    const listedCategorySlugs = new Set(projects.map((project) => project.category.slug));
+    const listedCategorySlugs = new Set(listed.map((project) => project.category.slug));
     const listedTechnologySlugs = new Set(
-      projects.flatMap((project) => project.technologies.map((technology) => technology.slug)),
+      listed.flatMap((project) => project.technologies.map((technology) => technology.slug)),
     );
+    const offeredCategories = [...categories.values()]
+      .filter((category) => listedCategorySlugs.has(category.slug))
+      .sort((a, b) => a.sortOrder - b.sortOrder || a._creationTime - b._creationTime);
+    const offeredTechnologies = [...technologies.values()]
+      .filter((technology) => listedTechnologySlugs.has(technology.slug))
+      .sort(byNameKey);
+
+    // Only offered values stay active, so a stale or unknown value can never select anything.
+    const category = offeredCategories.find((option) => option.slug === args.categorySlug) ?? null;
+    const selectedTechnologies = [...new Set(args.technologySlugs ?? [])].flatMap(
+      (slug) => offeredTechnologies.find((option) => option.slug === slug) ?? [],
+    );
+
+    let projects = listed;
+    if (selectedTechnologies.length > 0) {
+      // Technologies are match-any: union the indexed memberships, deduplicated by project.
+      const matchedIds = new Set<Id<"projects">>();
+      for (const technology of selectedTechnologies) {
+        const memberships = await ctx.db
+          .query("projectTechnologyMemberships")
+          .withIndex("by_status_technologyId_categoryId", (q) => {
+            const byTechnology = q.eq("status", "published").eq("technologyId", technology._id);
+            return category === null ? byTechnology : byTechnology.eq("categoryId", category._id);
+          })
+          .collect();
+        memberships.forEach((membership) => matchedIds.add(membership.projectId));
+      }
+      // Membership rows are a projection, so each match is confirmed against the published list.
+      projects = listed.filter((project) => matchedIds.has(project._id));
+    } else if (category !== null) {
+      const inCategory = await ctx.db
+        .query("projects")
+        .withIndex("by_status_categoryId", (q) =>
+          q.eq("status", "published").eq("categoryId", category._id),
+        )
+        .collect();
+      const matchedIds = new Set(inCategory.map((project) => project._id));
+      projects = listed.filter((project) => matchedIds.has(project._id));
+    }
 
     return {
       projects,
       options: {
-        categories: [...categories.values()]
-          .filter((category) => listedCategorySlugs.has(category.slug))
-          .sort((a, b) => a.sortOrder - b.sortOrder || a._creationTime - b._creationTime)
-          .map(asPublic),
-        technologies: [...technologies.values()]
-          .filter((technology) => listedTechnologySlugs.has(technology.slug))
-          .sort(byNameKey)
-          .map(asPublic),
+        categories: offeredCategories.map(asPublic),
+        technologies: offeredTechnologies.map(asPublic),
       },
-      activeFilters: { categorySlug: null as string | null, technologySlugs: [] as string[] },
+      activeFilters: {
+        categorySlug: category?.slug ?? null,
+        technologySlugs: selectedTechnologies.map((technology) => technology.slug),
+      },
     };
   },
 });
