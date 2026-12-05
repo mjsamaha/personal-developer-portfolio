@@ -2,6 +2,13 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
+import {
+  adminTest,
+  describeAdminContract,
+  must,
+  useAdminAllowList,
+} from "./helpers/admin-contract";
+import { educationHarness } from "./helpers/harnesses";
 
 const modules = import.meta.glob("../../convex/**/*.ts");
 
@@ -61,5 +68,21 @@ describe("education.listPublished", () => {
         summary: "Thesis on compilers",
       },
     ]);
+  });
+});
+
+describeAdminContract(educationHarness);
+
+describe("education.adminCreate optional dates", () => {
+  useAdminAllowList();
+
+  it("accepts an entry with only the required fields", async () => {
+    const t = adminTest();
+    const created = must(
+      await t.mutation(api.education.adminCreate, { institution: "Open U", credential: "Cert" }),
+    );
+    expect(created).toMatchObject({ institution: "Open U", status: "draft" });
+    expect(created.startDate).toBeUndefined();
+    expect(created.endDate).toBeUndefined();
   });
 });

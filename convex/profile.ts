@@ -109,7 +109,10 @@ export const adminSave = mutation({
     track("bio", existing?.bio, next.bio);
     track("location", existing?.location, next.location);
     track("email", existing?.email, next.email);
-    track("links", existing?.links, next.links);
+    // Stored objects may come back with keys in a different order, so compare links by value.
+    const linkTuples = (links: typeof next.links | undefined) =>
+      links?.map((link) => [link.label, link.url, link.kind]);
+    track("links", linkTuples(existing?.links), linkTuples(next.links));
     track("status", existing?.status, next.status);
     if (stampsPublishedAt) {
       changedFields.push("publishedAt");

@@ -2,6 +2,13 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
+import {
+  adminTest,
+  describeAdminContract,
+  must,
+  useAdminAllowList,
+} from "./helpers/admin-contract";
+import { experiencesHarness } from "./helpers/harnesses";
 
 const modules = import.meta.glob("../../convex/**/*.ts");
 
@@ -67,5 +74,20 @@ describe("experiences.listPublished", () => {
         summary: "Acme summary",
       },
     ]);
+  });
+});
+
+describeAdminContract(experiencesHarness);
+
+describe("experiences.adminUpdate partial semantics", () => {
+  useAdminAllowList();
+
+  it("clears an optional field with a blank value and keeps omitted ones", async () => {
+    const t = adminTest();
+    const created = must(await experiencesHarness.create(t, {}));
+    const updated = must(await experiencesHarness.update(t, created._id, { location: " " }));
+    expect(updated.location).toBeUndefined();
+    expect(updated.endDate).toBe("2022-06");
+    expect(updated.company).toBe("Acme Test Co");
   });
 });

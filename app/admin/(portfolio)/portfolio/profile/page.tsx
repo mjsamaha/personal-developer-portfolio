@@ -1,11 +1,9 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { ConvexError } from "convex/values";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -21,6 +19,12 @@ import {
   ProfileLinkFields,
   type LinkRow,
 } from "@/components/admin/portfolio/profile-link-fields";
+import {
+  describedBy,
+  Field,
+  fieldErrorFrom,
+  type FieldErrors,
+} from "@/components/admin/portfolio/form-utils";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import {
@@ -47,26 +51,6 @@ type FormValues = {
   email: string;
   status: ProfileStatus;
 };
-
-type FieldErrors = Record<string, string>;
-
-function fieldErrorFrom(error: unknown): { field: string; message: string } | null {
-  if (!(error instanceof ConvexError)) {
-    return null;
-  }
-  const data: unknown = error.data;
-  if (
-    typeof data === "object" &&
-    data !== null &&
-    "field" in data &&
-    "message" in data &&
-    typeof data.field === "string" &&
-    typeof data.message === "string"
-  ) {
-    return { field: data.field, message: data.message };
-  }
-  return null;
-}
 
 // Runs the same validators the backend uses so every problem is shown at once.
 function collectErrors(values: FormValues, links: LinkRow[]): FieldErrors {
@@ -110,42 +94,6 @@ function collectErrors(values: FormValues, links: LinkRow[]): FieldErrors {
   });
 
   return errors;
-}
-
-function Field({
-  id,
-  label,
-  error,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${id}-error`} className="text-sm text-destructive">
-          {label}: {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function describedBy(id: string, error?: string, hint?: string) {
-  const ids = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
-  return ids.length > 0 ? ids.join(" ") : undefined;
 }
 
 function ProfileForm({ initial }: { initial: Doc<"profile"> | null }) {

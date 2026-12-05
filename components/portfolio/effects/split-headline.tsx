@@ -1,9 +1,9 @@
 "use client";
 
-// Source: React Bits SplitText (TS + Tailwind variant, reactbits.dev/r/SplitText-TS-TW, fetched 2026-12-04); adapted to preserve one accessible server headline.
+// Original word-by-word emphasis built on GSAP; keeps one accessible server headline and restores it on cleanup.
 import { useEffect } from "react";
 import { gsap } from "gsap";
-import { readEffectTiming } from "@/components/portfolio/effects/effect-timing";
+import { bezierEase, readEffectTiming } from "@/components/portfolio/effects/effect-timing";
 import { useMotionAllowed } from "@/components/portfolio/effects/use-motion-allowed";
 
 type SplitHeadlineProps = {
@@ -33,7 +33,7 @@ export function SplitHeadline({ targetId }: SplitHeadlineProps) {
       return;
     }
 
-    const { duration } = readEffectTiming();
+    const { duration, ease } = readEffectTiming();
     const fragment = document.createDocumentFragment();
     for (let index = 0; index < words.length; index += 1) {
       const span = document.createElement("span");
@@ -64,9 +64,9 @@ export function SplitHeadline({ targetId }: SplitHeadlineProps) {
       {
         y: "0em",
         color: "var(--highlight)",
-        duration: Math.min(duration * 1.35, 0.9),
-        ease: "power2.out",
-        stagger: 0.05,
+        duration,
+        ease: bezierEase(ease),
+        stagger: duration / 14,
         yoyo: true,
         repeat: -1,
         paused: true,

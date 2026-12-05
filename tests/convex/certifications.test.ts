@@ -2,6 +2,13 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
+import {
+  adminTest,
+  describeAdminContract,
+  must,
+  useAdminAllowList,
+} from "./helpers/admin-contract";
+import { certificationsHarness } from "./helpers/harnesses";
 
 const modules = import.meta.glob("../../convex/**/*.ts");
 
@@ -59,5 +66,19 @@ describe("certifications.listPublished", () => {
         credentialUrl: "https://verify.example.com/abc",
       },
     ]);
+  });
+});
+
+describeAdminContract(certificationsHarness);
+
+describe("certifications.adminUpdate partial semantics", () => {
+  useAdminAllowList();
+
+  it("clears an optional field with a blank value and keeps the rest", async () => {
+    const t = adminTest();
+    const created = must(await certificationsHarness.create(t, {}));
+    const updated = must(await certificationsHarness.update(t, created._id, { credentialUrl: "" }));
+    expect(updated.credentialUrl).toBeUndefined();
+    expect(updated.expiresDate).toBe("2026-03-01");
   });
 });

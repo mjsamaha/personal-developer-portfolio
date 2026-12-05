@@ -160,6 +160,26 @@ Practical guidance:
 |Local infrastructure|Convex dev deployment|Replaces Docker Compose|
 |Package manager|npm (Node.js 22 LTS)|Resolved in feature 001; `package-lock.json` is committed and CI uses `npm ci`|
 |Test tooling|Vitest + `convex-test`|Resolved in feature 001; Playwright remains a candidate for end-to-end tests|
+|Public-home effects: Magic UI Border Beam|Copied source in `components/portfolio/effects/border-beam.tsx`; registry item `border-beam` fetched 2026-12-04; MIT|Role: border accent. Runs on `motion` 15.0.1. [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) section 1|
+|Public-home effects: Motion Primitives Animated Background|Copied source in `components/portfolio/effects/animated-background.tsx`; `ibelick/motion-primitives` commit `120f64f`; MIT|Role: control transition. Runs on `motion`. [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) section 1|
+|Public-home effects: Motion|`motion` 15.0.1 (`^15.0.1` in `package.json`); MIT|Runtime for Border Beam and Animated Background, imported from `motion/react`. Allowed by constitution v1.1.0. [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) section 2|
+|Public-home effects: GSAP|`gsap` 3.15.1 (`^3.15.1`); GSAP Standard "no charge" licence, accepted for this use|Roles: headline emphasis and scroll-linked accents via ScrollTrigger. Gate M cleared by constitution v1.1.0. [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) sections 2 and 6|
+|Public-home effects: Lenis|`lenis` 1.3.30 (`^1.3.30`); MIT|Role: wheel and trackpad smoothing only; everything else stays native. [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) sections 2 and 6|
+|Public-home effects: lottie-web|`lottie-web` 5.13.0 (`^5.13.0`); MIT|Role: decorative flight motif from the original in-repo `flight-motif.json`, loaded on demand. [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) sections 2 and 7|
+|Public-home effects: static grid and headline emphasis|Original in-repo code (`chart-grid.tsx`, `split-headline.tsx`); no third-party source|Replaces Aceternity Grid and React Bits SplitText, which failed the licence audit (see the decision log below)|
+
+The effects add no second runtime, no content field and no change to the public data contract. `package-lock.json` pins the exact versions above.
+
+## Design Decision Log
+
+### Feature 009: sources dropped after a failed audit (FR-044)
+
+|Source|Failed check|Evidence|Owner approval|Replacement|
+|---|---|---|---|---|
+|Aceternity Grid and Dot Backgrounds|Licence|<https://ui.aceternity.com/licence> forbids re-distributing item or source files, even modified, and this repository commits copied source. Recorded in [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) sections 1, 3 and 5|Approved by the repository owner in conversation, 2026-12-04|Original CSS `chart-grid.tsx` (two gradients on `--effect-line` with a radial mask). No third-party code or package|
+|React Bits SplitText|Licence|React Bits `LICENSE.md` (MIT with Commons Clause style limits) forbids redistributing the components themselves. Recorded in [library-audit.md](../specs/009-ui-modernization-hero/library-audit.md) sections 1 and 3|Approved by the repository owner in conversation, 2026-12-04, to keep an original GSAP word effect|`split-headline.tsx` rewritten as original code on the GSAP runtime; the React Bits attribution is removed. No React Bits source or `@gsap/react` package ships|
+
+An approved omission does not waive a constitution rule. No other source failed its audit row, T066 or Gate M. T066 browser checks are still pending, and any failure there adds a row here.
 
 ## Open Decisions
 

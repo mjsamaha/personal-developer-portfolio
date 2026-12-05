@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { bezierEase, readEffectTiming } from "@/components/portfolio/effects/effect-timing";
 import { useMotionAllowed } from "@/components/portfolio/effects/use-motion-allowed";
 
 export function ScrollEffects() {
@@ -22,6 +23,9 @@ export function ScrollEffects() {
       return;
     }
 
+    const { duration, ease: bezier } = readEffectTiming();
+    const ease = bezierEase(bezier);
+
     const context = gsap.context(() => {
       for (const accent of accents) {
         const section = accent.closest("section");
@@ -37,16 +41,16 @@ export function ScrollEffects() {
           },
           {
             scaleX: 1,
-            ease: "power1.out",
-            duration: 0.65,
+            ease,
+            duration,
           },
         );
 
         const pulse = gsap.to(accent, {
           scaleX: 0.86,
           transformOrigin: "left center",
-          duration: 1.8,
-          ease: "sine.inOut",
+          duration: duration * 2.5,
+          ease,
           repeat: -1,
           yoyo: true,
           paused: true,
@@ -69,8 +73,8 @@ export function ScrollEffects() {
           onEnter: () =>
             gsap.to(accent, {
               scaleX: 1,
-              duration: 0.65,
-              ease: "power1.out",
+              duration,
+              ease,
             }),
         });
       }

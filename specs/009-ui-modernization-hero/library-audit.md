@@ -69,3 +69,40 @@ Aceternity Grid/Dot stays **fail** (licence). The static chart grid is instead a
 - Size: 5,329 bytes.
 - Contents check: shape layers only; no image assets, expressions, or remote references.
 
+## 8) SC-012 audit (T069)
+
+Date: 2026-12-04
+
+| Check | Method | Result |
+|---|---|---|
+| Colour literals in `components/portfolio/` | Searched for `#hex`, `rgb(`, `hsl(`, `oklch(` | Initially two hits: `#000` used as an opaque mask stop in `border-beam.tsx` and `chart-grid.tsx`. Replaced with `currentColor`. Re-run: **none remain**. Colour is only set through tokens (`--effect-line`, `--effect-beam`, `--highlight`, `--foreground`). |
+| Timing literals in `components/portfolio/effects/` | Searched for numeric durations, delays, staggers, repeat delays, speeds and named eases | Initially in `scroll-effects.tsx` (`0.65`, `1.8`, `power1.out`, `sine.inOut`), `split-headline.tsx` (`0.9`, `0.05`, `power2.out`) and `flight-motif.tsx` (`setSpeed(0.8)`). All now derive from `--effect-duration` and `--effect-ease` through `readEffectTiming()` and `bezierEase()` in `effect-timing.ts`. The `setSpeed` call was removed. Re-run: **none remain** outside `effect-timing.ts`, which holds the token fallbacks, and `globals.css`, which holds the token definitions. Multipliers of the token (for example `duration * 4`) are not literals. |
+| Shared controls from `components/ui/` | Reviewed imports in `components/portfolio/` | Buttons and link buttons (`Button`, `buttonVariants`), badges, cards, the sheet and separators all import from `@/components/ui/`. No raw `<button>`, `<input>`, `<select>`, `<textarea>` or `<hr>` remains. The portfolio sections render no inputs. |
+| Native links and sign-in | `git diff 3bd86ce HEAD -- app/sign-in components/ui` | Only `app/sign-in/layout.tsx` (11 added lines, the layout wrapper) changed. `components/ui/` is untouched and the Clerk `<SignIn>` controls remain provider-managed. Native `<a>` links are unchanged. |
+
+**Result:** SC-012 passes. This was a static check; the visual result of the mask change still needs the T071 browser review.
+
+## 9) Source drops (T070)
+
+- Aceternity Grid and React Bits SplitText failed their audit rows. The owner approved the omission on 2026-12-04. Each entry is in the decision log in `docs/Tech Stack.md`.
+- `chart-grid.tsx` and `split-headline.tsx` are original code. No React Bits or Aceternity source, and no `@gsap/react` package, is in the repository.
+- No other source has failed. T066 is still pending and may add entries.
+
+## 10) Release gate results (T071, partial)
+
+| Gate | Result |
+|---|---|
+| `npm test -- tests/unit/portfolio tests/convex` | Pass (133 tests) |
+| `npm run lint` | Pass |
+| `npm run typecheck` | Pass |
+| `npm test` | Pass (133 tests) |
+| `npm run build` | Pass |
+| `npm run format:check` | Pass after fixing `flight-motif.json`. On this Windows checkout (`core.autocrlf=true`) the literal command reports every file because the working tree is CRLF while the index is LF. `npx prettier --check --end-of-line auto .` is clean. |
+| Matched five-run LCP and CLS against T032 | **Not run**: needs a throttled browser profile. |
+| Keyboard, forced colours, reduced motion, no JavaScript, all content states | **Not run**: needs a browser session. |
+| Owner sign-off at desktop and phone sizes | **Not obtained.** |
+| T066, T045, T048, T052 browser verifications | **Still pending.** |
+| Gate P (T068) | **Blocked.** The photography amendment has not merged. |
+
+T071 stays unchecked. This is a partial release under FR-045, not full sign-off.
+

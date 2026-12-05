@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, UserRound, type LucideIcon } from "lucide-react";
+import {
+  Award,
+  Briefcase,
+  GraduationCap,
+  LayoutDashboard,
+  UserRound,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -21,6 +29,10 @@ const items: NavItem[] = [{ title: "Dashboard", href: "/admin", icon: LayoutDash
 
 const portfolioItems: NavItem[] = [
   { title: "Profile", href: "/admin/portfolio/profile", icon: UserRound },
+  { title: "Experience", href: "/admin/portfolio/experience", icon: Briefcase },
+  { title: "Education", href: "/admin/portfolio/education", icon: GraduationCap },
+  { title: "Skills", href: "/admin/portfolio/skills", icon: Wrench },
+  { title: "Certifications", href: "/admin/portfolio/certifications", icon: Award },
 ];
 
 function NavGroup({

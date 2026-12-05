@@ -55,7 +55,6 @@ export function FlightMotif() {
             preserveAspectRatio: "xMidYMid meet",
           },
         });
-        animation.setSpeed(0.8);
 
         const observer = new IntersectionObserver(
           ([entry]) => {
