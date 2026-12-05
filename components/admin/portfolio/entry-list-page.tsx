@@ -21,7 +21,7 @@ import {
   STATUS_OPTIONS,
   type EntryStatus,
 } from "@/components/admin/portfolio/form-utils";
-import { ReorderButtons } from "@/components/admin/portfolio/reorder-buttons";
+import { ReorderButtons } from "@/components/admin/reorder-buttons";
 import { StatusSelect } from "@/components/admin/portfolio/status-select";
 
 type StatusFilter = "all" | EntryStatus;

@@ -1,12 +1,12 @@
 # Implementation Plan: Project Showcase
 
-**Branch**: `003-project-showcase` | **Date**: 2026-11-15 | **Spec**: [spec.md](./spec.md)
+**Branch**: `003-project-showcase` | **Updated**: 2026-12-04 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `/specs/003-project-showcase/spec.md`
 
 ## Summary
 
-Add the Project Showcase content module (PJ-01 to PJ-05): four new Convex tables (`projects`, `projectImages`, `projectCategories`, `projectTechnologies`) — the first three under the shared `draft → review → published → archived` lifecycle, the latter two as unstatused reference tables; two new public routes (`/projects` list with category/match-any-technology filters reflected in the URL, and `/projects/[slug]` detail) that render only published projects and their images, built on this project's new Cache Components model (`'use cache'` / `'use cache: private'` + `cacheLife`, not the older `export const revalidate`); and a new `/admin/projects/*` route group to create, edit, reorder, feature, and publish projects, manage categories and technologies, and attach/order/caption/cover images chosen from the (dependency) media library, with every admin mutation gated by `requireAdmin` and audited via `writeAudit`. This feature consumes Media Management (Milestone 06) for `mediaAssets`, alt text, and image bytes; it does not add upload capability, and it exposes its own indexed "is this asset referenced" check so Media Management's delete safeguard can include Project Showcase without either module reaching into the other's tables.
+Add two public routes for browsing and reading published projects and an admin route group for authoring, curation, taxonomy, and images. Only `projects` has an independent publishing lifecycle. `projectImages` inherits visibility, categories and technologies are reference tables, and `projectTechnologyMemberships` is a transactional lookup projection. Public reads, metadata, sitemap, and image delivery check current publication state on each new request. Reuse Media Management for assets, the picker, and private delivery; reuse the shared admin and audit infrastructure. The admin form previews Markdown fields only, not a complete draft page.
 
 ## Technical Context
 
@@ -14,19 +14,19 @@ Add the Project Showcase content module (PJ-01 to PJ-05): four new Convex tables
 
 **Primary Dependencies**: Next.js (App Router, `cacheComponents: true` + `partialPrefetching: true`) + React (existing), Convex (existing), `@clerk/nextjs` (existing, admin gate reuse only), Tailwind CSS + shadcn/ui (existing), `react-markdown` + `remark-gfm` (Tech Stack's documented choice for `description`/`objectives`/`architecture`; shared with feature 002 — see research.md §3), `next/image` (existing Tech Stack requirement, for cover/gallery images), `lucide-react` (existing)
 
-**Storage**: Convex database — 4 new tables (`projects`, `projectImages`, `projectCategories`, `projectTechnologies`); `projectImages.assetId` and `projects.coverAssetId` reference the `mediaAssets` table owned by Media Management (not yet in `schema.ts`) — see research.md §1 for the sequencing implication
+**Storage**: Convex stores four feature tables plus an indexed technology membership projection. Media Management owns `mediaAssets` and the private Cloudflare R2 bucket; Project Showcase neither stores bytes in Convex nor adds upload capability. See [data model](./data-model.md) and [media dependency](./research.md#14-private-image-delivery-and-revocation).
 
-**Testing**: Vitest + `convex-test`, extending `tests/convex/`: `projects.test.ts` (covers `projects` + child `projectImages` functions), `projectCategories.test.ts`, `projectTechnologies.test.ts` — same pattern as `tests/convex/auth.test.ts`/`audit.test.ts`; plain unit tests for `convex/lib/slugs.ts` and `lib/projects/sort.ts`
+**Testing**: Vitest + `convex-test` for the three feature modules and Media Management integration, plus production-build HTTP/browser checks for revocation and measured acceptance checks in [quickstart.md](./quickstart.md).
 
 **Target Platform**: Vercel (Next.js), Convex Cloud; modern browsers on phone, tablet, desktop
 
 **Project Type**: Web application, single repository (extends the Next.js + Convex skeleton from feature 001). This is the first module whose public surface is naturally a dedicated list + detail pair rather than one stacked page, so it is also the first to introduce its own public route group (`app/projects/`)
 
-**Performance Goals**: Published edits visible to visitors within about 1 minute (SC-004) via a short `cacheLife` on the public read functions; admin create-to-publish (including attaching images) under 10 minutes (SC-004, UX target, not a system constraint); list-to-detail reachable in 2 or fewer page views (SC-001)
+**Performance Goals**: Published edits visible within 60 seconds; admin create-to-publish including image attachment under 10 minutes; list-to-detail in two page views and category plus one technology in at most two interactions. An unpublish must affect any subsequent network request after commit, without a 60-second grace period.
 
-**Constraints**: Backend is the security boundary (every `admin*` function calls `requireAdmin` first); public queries are separate functions that only ever read `by_status_sortOrder` / `by_status_categoryId` / `by_slug` filtered to `"published"`; `projectImages` and `coverAssetId` are only resolved to asset data for a published project (child inherits parent visibility, per Data Model Conventions §4); images per project capped at 20 (clarification); dark theme only; admin not indexed; every admin mutation audited; no `any`/non-null assertions without justification; no site-wide/project search built here (FR-038, deferred to Milestone 13)
+**Constraints**: `requireAdmin` first on every admin backend operation; one audit record per successful change and none on rejection; status-prefixed indexes on public read paths; no direct R2 URL or cached optimizer URL for project images; 20 images per project; published usages protect alt text from being cleared; invalid filters are ignored individually. Existing dark theme, typed validators, no indexing of admin pages, and no search or documentation spaces in scope.
 
-**Scale/Scope**: One administrator, tens of projects (not thousands), up to 20 images per project, a handful of categories, a modest list of technologies — `.collect()` is appropriate per Data Model Conventions §6; 2 public routes (list, detail) plus filter UI, 1 admin route group with project list/new/edit plus categories and technologies management pages, 3 new Convex table files (`projects.ts` owns `projects` + child `projectImages`, `projectCategories.ts`, `projectTechnologies.ts`)
+**Scale/Scope**: One administrator, tens of projects, up to 20 images per project. Bounded collections over indexed published results are appropriate for display and distinct facet projection, not for technology membership filtering. No arbitrary project-technology count cap is specified.
 
 ## Constitution Check
 
@@ -35,16 +35,16 @@ Add the Project Showcase content module (PJ-01 to PJ-05): four new Convex tables
 | Principle | Status | How the plan satisfies it |
 |---|---|---|
 | I. Backend is the security boundary | PASS | Every `admin*` function in `convex/projects.ts`, `projectCategories.ts`, `projectTechnologies.ts` calls `requireAdmin` first (reused from feature 001); `/admin/projects/*` is UX-only; every admin mutation calls `writeAudit` |
-| II. Published means public | PASS | Public functions (`listPublished`, `getPublishedBySlug`, `listPublishedFilterOptions`) are separate from admin functions and filter on `status == "published"`; `projectImages` and `coverAssetId` inherit the parent project's published status — no image URL is ever returned for a non-published project |
-| III. Media and secrets | PASS | This feature never stores image bytes or issues uploads; it only references `mediaAssets` by ID. Alt text is enforced before publish/attach (FR-028). It adds `projectImages.by_assetId` so the asset-deletion safeguard (owned by Media Management) can check Project Showcase usage without Project Showcase depending on Media Management's internals, and vice versa |
-| IV. Typed end to end | PASS | Strict TS; every function declares `v.*` validators; `schema.ts` stays the source of truth; shared `projectStage`, `projectImageKind` validators and length/URL checks live in `convex/lib/validators.ts`; slug helpers live in a new shared `convex/lib/slugs.ts` (first table to need slugs after feature 001/002, so this is the first module to add it, available to every later slugged table) |
+| II. Published means public | PASS by design | Separate public/admin functions; status-first lookups for project reads; request-time checks for content, metadata, sitemap, and project media. Child records have no independent publication state. |
+| III. Media and secrets | PASS by design; deployment prerequisite | R2 remains the only byte store. Media Management must remove the public-origin bypass and supply shared private delivery. Publication, attachment, and Media Management alt-text edits enforce FR-028. |
+| IV. Typed end to end | PASS | Validated functions and shared field checks; slug and taxonomy-name uniqueness checked through indexes in the write transaction. Technology filters and deletion use indexed membership, not project scans. Any pre-existing data follows widen, backfill, verify, then tighten in separate deployments. |
 | V. Minimal, modular, single repo | PASS | One Convex file per table/reference-table (existing convention); `projectImages` has no standalone public surface since it is only ever reached through its parent project. Status badge and reorder-button UI are generic across every content module (Design System §9.3), so this feature introduces them as shared `components/admin/status-badge.tsx` and `components/admin/reorder-buttons.tsx` rather than nesting a second copy under `components/admin/projects/` (constitution V: "MUST NOT introduce a second way to do something that already has a pattern") — if feature 002 ships first with its own per-module copies, implementation tasks should consolidate rather than add a third copy |
-| VI. Frontend, design, accessibility | PASS | Public pages are Server Components using `'use cache'`/`'use cache: private'` (this project's actual caching model, not the legacy `export const revalidate`, per research.md §2); admin pages are client-rendered and `noindex`; screenshots/diagrams follow Design System §8 photography rules (no frames, borders, shadows beyond the documented minimum, or colored overlays; captions in `--muted-foreground`); status badges and destructive-action confirmation dialogs reuse §9.2–9.3 as-is |
-| VII. Spec-driven and testing | PASS | Public published-only and admin authorization rules get automated tests; acceptance scenarios in spec.md map to quickstart.md scenarios |
+| VI. Frontend, design, accessibility | PASS | Server Components keep Cache Components enabled but project data is request-time. Generated sitemap and robots, admin `noindex`, `next/image` without the optimizer for revocable assets, and WCAG AA/design checks are included. |
+| VII. Spec-driven and testing | PASS | Automate anonymous/non-admin denial for every admin operation, including reorder and feature; automate published-only projections and direct image revocation. Update project-facing docs and the relevant schema/architecture decisions under `docs/` in the implementation PR; run CI and preview checks. |
 
 No violations. No Complexity Tracking entries required.
 
-**Post-design re-check (Phase 1)**: unchanged, all PASS — the data model and contracts below introduce no new table relationships, external services, or auth paths beyond what this table already covers. The one cross-module touchpoint (asset-usage checking for Media Management's delete safeguard) is implemented as an indexed read this module owns (`projectImages.by_assetId`), not a dependency this module takes on Media Management's internals.
+**Post-design re-check (Phase 1)**: No exception requested. The required Media Management contract change is a blocking dependency, not permission to ship a public-origin fallback. For feature-only tables verify the deployment is empty before creating the final schema; if data already exists, widen/backfill and verify membership before enabling indexed reads.
 
 ## Project Structure
 
@@ -66,11 +66,11 @@ specs/003-project-showcase/
 
 ```text
 app/
+├── sitemap.ts                        # generated from a fresh published-slug query
 ├── projects/
-│   ├── page.tsx                      # list: reads category/technology searchParams, 'use cache: private'
+│   ├── page.tsx                      # request-time published list and searchParams
 │   └── [slug]/
-│       └── page.tsx                  # detail: 'use cache' per slug, returns notFound() identically for
-│                                      # unpublished/deleted/unknown slugs
+│       └── page.tsx                  # request-time detail/metadata; same unpublished/deleted/unknown result
 └── admin/
     └── projects/
         ├── page.tsx                  # list (all statuses, status filter, reorder, feature toggle)
@@ -85,7 +85,7 @@ components/
 │   ├── project-filters.tsx           # client island: updates URL search params
 │   ├── project-gallery.tsx           # screenshots/diagrams per Design System §8
 │   ├── stage-label.tsx               # text label for planned/in-progress/released/archived
-│   └── markdown-content.tsx          # shared react-markdown wrapper (see research.md §3)
+│   └── project-detail-sections.tsx
 └── admin/
     ├── admin-sidebar.tsx              # existing file, add Projects/Categories/Technologies nav items
     ├── status-badge.tsx               # NEW shared (promoted out of any one module, see Constitution Check V)
@@ -95,10 +95,10 @@ components/
         ├── image-picker.tsx           # attach from media library, mark kind, caption, reorder, set cover
         └── category-technology-form.tsx
 convex/
-├── schema.ts                          # + projects, projectImages, projectCategories, projectTechnologies
-├── projects.ts                        # listPublished, getPublishedBySlug, listPublishedFilterOptions,
+├── schema.ts                          # + projects, images, taxonomy and technology memberships
+├── projects.ts                        # listPublished (including options), getPublishedBySlug, listPublishedSlugs,
 │                                       # admin* for projects, admin* for projectImages (attach/detach/move/
-│                                       # updateCaption/setCover), adminIsAssetReferenced
+│                                       # update/setCover), and the project media usage/visibility provider
 ├── projectCategories.ts                # adminList/Create/Update/Move/Remove
 ├── projectTechnologies.ts              # adminList/Create/Update/Remove
 └── lib/
@@ -115,6 +115,8 @@ tests/convex/
 ```
 
 **Structure Decision**: Project Showcase gets its own public route group, `app/projects/`, because its public surface is inherently a list page plus a per-item detail page — unlike feature 002's single stacked page, there is no simpler structure to default to here, and constitution V already calls for "each module MUST have its own Convex file(s) and Next.js route group." The admin side mirrors the established `app/admin/portfolio/` pattern from feature 002: `app/admin/projects/` with a list → new → edit flow for projects, plus two flat management pages for the reference tables. Convex keeps one file per table except `projectImages`, which has no functions of its own (every image operation is reached through its parent project in `convex/projects.ts`), consistent with Data Model Conventions §8 ("per-module query and mutation files own the access patterns for their tables") and avoiding a file with no independent read path.
+
+Reuse the existing Portfolio Markdown renderer, status badge, ordering helpers, and reorder controls by moving shared UI to the appropriate common location if needed; do not create copies. The Media Management module owns the shared delivery and registry plumbing described in the [route contract](./contracts/routes.md); this feature owns its project-specific scope resolver and usage provider.
 
 ## Complexity Tracking
 

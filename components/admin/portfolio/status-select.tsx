@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { STATUS_OPTIONS, type EntryStatus } from "@/components/admin/portfolio/form-utils";
-import { StatusBadge } from "@/components/admin/portfolio/status-badge";
+import { StatusBadge } from "@/components/admin/status-badge";
 
 type StatusSelectProps = {
   status: EntryStatus;

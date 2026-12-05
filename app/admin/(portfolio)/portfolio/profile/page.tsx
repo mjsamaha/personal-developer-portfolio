@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { MarkdownContent } from "@/components/portfolio/markdown-content";
+import { MarkdownContent } from "@/components/markdown-content";
 import {
   createLinkRow,
   ProfileLinkFields,

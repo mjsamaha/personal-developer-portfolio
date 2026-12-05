@@ -1,8 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { EntryStatus } from "@/components/admin/portfolio/form-utils";
 
-const LABELS: Record<EntryStatus, string> = {
+export type ContentStatus = "draft" | "review" | "published" | "archived";
+
+const LABELS: Record<ContentStatus, string> = {
   draft: "Draft",
   review: "Review",
   published: "Published",
@@ -10,7 +11,7 @@ const LABELS: Record<EntryStatus, string> = {
 };
 
 // Colors follow Design System 9.3; the text label means status never relies on color alone.
-export function StatusBadge({ status, className }: { status: EntryStatus; className?: string }) {
+export function StatusBadge({ status, className }: { status: ContentStatus; className?: string }) {
   switch (status) {
     case "published":
       return (

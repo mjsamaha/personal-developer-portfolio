@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { ConvexError } from "convex/values";
+import type { ContentStatus } from "@/components/admin/status-badge";
 import { Label } from "@/components/ui/label";
 
-export type EntryStatus = "draft" | "review" | "published" | "archived";
+export type EntryStatus = ContentStatus;
 
 export const STATUS_OPTIONS: ReadonlyArray<{ value: EntryStatus; label: string }> = [
   { value: "draft", label: "Draft" },

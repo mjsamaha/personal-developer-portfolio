@@ -63,6 +63,7 @@ export function MarkdownContent({
               {children}
             </a>
           ),
+          // Inline images are never rendered; screenshots and diagrams come from media attachments.
           img: () => null,
         }}
       >

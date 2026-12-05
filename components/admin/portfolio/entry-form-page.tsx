@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { MarkdownContent } from "@/components/portfolio/markdown-content";
+import { MarkdownContent } from "@/components/markdown-content";
 import type {
   EntryApi,
   EntryConfig,
@@ -43,7 +43,7 @@ import {
   type EntryStatus,
   type FieldErrors,
 } from "@/components/admin/portfolio/form-utils";
-import { StatusBadge } from "@/components/admin/portfolio/status-badge";
+import { StatusBadge } from "@/components/admin/status-badge";
 
 const SAVE_FAILED =
   "The change could not be saved. Your session may have expired or you may not have access. Your input is still in the form.";

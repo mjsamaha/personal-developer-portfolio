@@ -4,7 +4,7 @@ import { ChartGrid } from "@/components/portfolio/effects/chart-grid";
 import { FlightMotif } from "@/components/portfolio/effects/flight-motif";
 import { SplitHeadline } from "@/components/portfolio/effects/split-headline";
 import { ExternalLink } from "@/components/portfolio/external-link";
-import { MarkdownContent } from "@/components/portfolio/markdown-content";
+import { MarkdownContent } from "@/components/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import type { ContactLink } from "@/lib/portfolio/contact";

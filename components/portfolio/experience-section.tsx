@@ -1,5 +1,5 @@
 import { EntryCard, EntryList } from "@/components/portfolio/entry";
-import { MarkdownContent } from "@/components/portfolio/markdown-content";
+import { MarkdownContent } from "@/components/markdown-content";
 import { PortfolioSection } from "@/components/portfolio/portfolio-section";
 import { formatDateRange } from "@/lib/portfolio/dates";
 

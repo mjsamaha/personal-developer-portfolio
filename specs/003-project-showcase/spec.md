@@ -16,6 +16,12 @@
 - Q: When a visitor filters projects by technology, can they select more than one technology at once? → A: Yes, multiple technologies with match-any logic (a project shows if it has at least one of the selected technologies).
 - Q: What should the maximum number of images (screenshots + diagrams combined) be that an admin can attach to a single project? → A: 20 images per project.
 
+### Session 2026-12-04
+
+- Q: What should happen if the admin tries to clear the alt text of an image used by a published project? → A: Reject the edit while any published project uses the image.
+- Q: When a projects link contains both valid and invalid filters, which filters should still apply? → A: Apply the valid filters; show the unfiltered list only if none remain.
+- Q: What should the admin be able to preview before publishing a draft project? → A: Preview the rendered Markdown fields in the edit form; no full-page draft preview.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Visitor browses the project list (Priority: P1)
@@ -59,7 +65,7 @@ A visitor opens a project and reads everything about it: description, objectives
 
 ### User Story 3 - Admin creates, edits, and publishes projects (Priority: P1)
 
-The signed-in admin creates a project with its title, summary, description, optional objectives, features, optional architecture overview, optional repository and live links, development stage, optional release information, category, and technologies. They save it as a draft, preview it, move it through draft → review → published → archived, and see published changes appear on the public site without any code change.
+The signed-in admin creates a project with its title, summary, description, optional objectives, features, optional architecture overview, optional repository and live links, development stage, optional release information, category, and technologies. They preview the rendered Markdown fields in the form, save the project as a draft, manage its publishing status, and see published changes appear on the public site without any code change.
 
 **Why this priority**: PRD PJ-05. Without admin authoring, the public pages have no content source, so this is co-equal with the public stories.
 
@@ -77,6 +83,7 @@ The signed-in admin creates a project with its title, summary, description, opti
 8. **Given** a project that is or ever was published, **When** the admin removes it, **Then** it is archived (hidden publicly, still listed in admin and restorable), not permanently deleted.
 9. **Given** a project that is still a draft and was never published, **When** the admin deletes it, **Then** it is permanently removed, together with its image attachments, after an explicit confirmation; the underlying media assets are not deleted.
 10. **Given** a non-admin or signed-out user, **When** they attempt to read or change project data through the admin area, **Then** access is denied by the system itself, not merely hidden in the interface.
+11. **Given** the admin is entering Markdown in the project form, **When** they edit the description, objectives, or architecture overview, **Then** the form previews the formatted field without saving or publishing the project.
 
 ---
 
@@ -116,7 +123,7 @@ On the projects page, a visitor narrows the list by choosing a category, one or 
 4. **Given** a category and one or more technologies are selected together, **When** the list is shown, **Then** only projects matching the category AND at least one of the selected technologies are listed.
 5. **Given** a filter combination that matches nothing, **When** the list is shown, **Then** a clear "no matching projects" message with a way to clear the filters is shown.
 6. **Given** the filter controls, **When** they are displayed, **Then** they offer only categories and technologies used by at least one published project, so they never reveal names that exist only on unpublished projects.
-7. **Given** a filtered view, **When** the visitor reloads or shares its address, **Then** the same filters are applied; unknown or invalid filter values in the address are ignored and shows the unfiltered list.
+7. **Given** a filtered address, **When** a visitor loads it, **Then** valid filters are restored, invalid values are ignored individually, and the unfiltered list is shown only if no valid filters remain.
 
 ---
 
@@ -184,9 +191,9 @@ The owner can later review what was changed in the showcase, when, and by whom. 
 - A project in the "archived" development stage versus the "archived" publishing status: the stage is a descriptive label that visitors can see and that does not hide the project; only the publishing status controls visibility.
 - Two admin sessions edit the same project: the last saved change wins and each is audited.
 - The admin loses their session mid-edit: the save is rejected as unauthorized and the unsaved input is not silently lost from the form.
-- A filter in the address refers to a category or technology that no longer exists or has no published projects: ignored, unfiltered list shown.
+- A filter in the address refers to a category or technology that no longer exists or has no published projects: only that value is ignored; all valid values still apply.
 - Visitors on small screens or using only a keyboard or screen reader: list, filters, detail sections, and images are readable and operable; every image has alt text.
-- An image's alt text is edited in the media library after the project is published: the project continues to display the image; only attaching and publishing are gated on alt text being present.
+- An image's alt text is edited in the media library after the project is published: a non-blank replacement is allowed; clearing the text is rejected with an explanation, leaving the existing alt text unchanged.
 
 ## Requirements *(mandatory)*
 
@@ -205,7 +212,7 @@ The owner can later review what was changed in the showcase, when, and by whom. 
 - **FR-009**: Repository, live-application, and documentation links MUST open their destination without leaking the originating page to that site and MUST be shown only when present.
 - **FR-010**: Screenshots and diagrams MUST be displayed in the admin-defined order, with the optional caption below each image in muted text, and screenshots MUST be distinguishable from diagrams. Images MUST be displayed per the Design System photography rules: directly on the page background, original aspect ratio, no frames, borders, shadows, rounded corners beyond the documented minimum, or colored overlays, with neutral placeholders while loading.
 - **FR-011**: Every image shown on a public page MUST have alt text.
-- **FR-012**: The list page MUST let visitors filter by category, by one or more technologies (matching a project if it has at least one of the selected technologies), or by both together (matching both the category AND at least one selected technology when combined), and MUST let them clear filters; the active filters MUST be reflected in the page address so a filtered view can be shared and reloaded; unknown or invalid filter values MUST be ignored.
+- **FR-012**: The list page MUST let visitors filter by category, by one or more technologies (matching a project if it has at least one of the selected technologies), or by both together (matching both the category AND at least one selected technology when combined), and MUST let them clear filters. The active filters MUST be reflected in the page address so a filtered view can be shared and reloaded. Each unknown or invalid value, including one absent from the published filter options, MUST be ignored individually. The unfiltered list is shown only if no valid filters remain.
 - **FR-013**: Filter options MUST include only categories and technologies used by at least one published project; categories MUST appear in admin-defined order and technologies alphabetically.
 - **FR-014**: Empty states (no published projects, no filter matches) MUST be neutral, explanatory, and never present as errors.
 - **FR-015**: Public pages MUST use the single shared dark theme and documented design tokens, meet baseline accessibility (semantic structure, keyboard operability, visible focus, sufficient contrast, responsive layout, color never the only signal), and respect reduced-motion preferences.
@@ -227,7 +234,7 @@ The owner can later review what was changed in the showcase, when, and by whom. 
 
 - **FR-026**: The admin MUST be able to attach existing media-library images to a project, mark each as screenshot or diagram, add an optional caption, reorder them, and detach them. The same image MUST NOT be attached to the same project twice, and the number of attached images per project MUST NOT exceed 20.
 - **FR-027**: The admin MUST be able to choose one attached image as the project's cover; a cover MUST always be one of the project's attached images, and detaching the cover image MUST clear the cover and inform the admin.
-- **FR-028**: An image without alt text MUST NOT be attachable to a published project, and a project with any attached image lacking alt text MUST NOT be publishable; the rejection MUST name the images that need alt text.
+- **FR-028**: An image without alt text MUST NOT be attachable to a published project, and a project with any attached image lacking alt text MUST NOT be publishable; the rejection MUST name the images that need alt text. The media library MUST reject edits that would leave an image's alt text empty or whitespace-only while any published project uses it.
 - **FR-029**: Image attachments MUST inherit the visibility of their project: image addresses and data for a project MUST be returned to visitors only when the project is published, and never for draft, review, or archived projects.
 - **FR-030**: Attached images MUST be reported as "in use" by this project to the media library so that an attached image cannot be deleted, and detaching MUST release it.
 
@@ -248,6 +255,7 @@ The owner can later review what was changed in the showcase, when, and by whom. 
 
 - **FR-038**: This feature MUST NOT include site-wide or project search (handled by the search feature) or documentation spaces for a project. A project MAY store and show a plain optional documentation link (a web address, not a reference to a documentation space record); the full documentation space itself, and converting this field into a structured reference, is the responsibility of the later Documentation module and MUST NOT be built here.
 - **FR-039**: This feature MUST NOT build its own upload mechanism; all images come from the existing media library.
+- **FR-040**: The project form MUST preview formatted description, objectives, and architecture overview Markdown without requiring a save or publish. A full-page draft preview is out of scope.
 
 ### Key Entities
 
