@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Fake build-time values only. Never put real credentials in this file;
-      # real values live in Vercel and Convex environment settings.
-      NEXT_PUBLIC_CONVEX_URL: https://placeholder.convex.cloud
+      # Prerendering the homepage reads published content from Convex.
+      NEXT_PUBLIC_CONVEX_URL: ${{ vars.CI_CONVEX_URL }}
+      # Placeholder publishable key for CI; never put real credentials here.
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
