@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import type { SectionNavItem } from "@/lib/portfolio/nav";
+import { PROJECTS_LINK, type SectionNavItem } from "@/lib/portfolio/nav";
 
 type MobileNavProps = {
   sections: SectionNavItem[];
@@ -43,9 +44,9 @@ export function MobileNav({ sections, currentId }: MobileNavProps) {
       <SheetContent side="right" data-lenis-prevent>
         <SheetHeader>
           <SheetTitle>Navigation</SheetTitle>
-          <SheetDescription>Jump to a section of this page.</SheetDescription>
+          <SheetDescription>Jump to a section of this page or view projects.</SheetDescription>
         </SheetHeader>
-        <nav aria-label="Sections" className="flex flex-col gap-1 px-4">
+        <nav aria-label="Primary" className="flex flex-col gap-1 px-4">
           {sections.map((section) => (
             <a
               key={section.id}
@@ -66,6 +67,13 @@ export function MobileNav({ sections, currentId }: MobileNavProps) {
               ) : null}
             </a>
           ))}
+          <Link
+            href={PROJECTS_LINK.href}
+            prefetch={false}
+            className="flex min-h-10 items-center rounded-lg px-3 text-base hover:bg-muted"
+          >
+            {PROJECTS_LINK.label}
+          </Link>
         </nav>
       </SheetContent>
     </Sheet>

@@ -23,7 +23,7 @@ export function SiteHeader({ name, sections }: SiteHeaderProps) {
           {name}
         </a>
 
-        {sections.length > 0 ? <SectionNav sections={sections} /> : null}
+        <SectionNav sections={sections} />
       </div>
     </header>
   );

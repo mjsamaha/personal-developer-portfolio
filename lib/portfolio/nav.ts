@@ -1,4 +1,7 @@
 export type SectionNavItem = { id: string; label: string };
+
+// The projects list is its own page rather than a section, so it sits beside the section links.
+export const PROJECTS_LINK = { label: "Projects", href: "/projects" } as const;
 export type SectionRegistration = SectionNavItem & { visible: boolean };
 
 // Only sections that will actually render get a nav entry, in page order.

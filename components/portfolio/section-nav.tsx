@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatedBackground } from "@/components/portfolio/effects/animated-background";
 import { MobileNav } from "@/components/portfolio/mobile-nav";
 import { buttonVariants } from "@/components/ui/button";
-import { type SectionNavItem } from "@/lib/portfolio/nav";
+import { PROJECTS_LINK, type SectionNavItem } from "@/lib/portfolio/nav";
 import { cn } from "cn";
 
 const HEADER_CLEARANCE_PX = 16;
@@ -89,7 +90,7 @@ export function SectionNav({ sections }: { sections: SectionNavItem[] }) {
 
   return (
     <>
-      <nav aria-label="Sections" className="hidden shrink-0 items-center gap-1 md:flex">
+      <nav aria-label="Primary" className="hidden shrink-0 items-center gap-1 md:flex">
         <AnimatedBackground currentId={currentId}>
           {sections.map((section) => (
             <a
@@ -106,6 +107,14 @@ export function SectionNav({ sections }: { sections: SectionNavItem[] }) {
             </a>
           ))}
         </AnimatedBackground>
+        {/* Published projects are read per request, so the entry point is never prefetched. */}
+        <Link
+          href={PROJECTS_LINK.href}
+          prefetch={false}
+          className={buttonVariants({ variant: "ghost" })}
+        >
+          {PROJECTS_LINK.label}
+        </Link>
       </nav>
       <MobileNav sections={sections} currentId={currentId} />
     </>
