@@ -74,15 +74,15 @@ App Router routes live under `app/`, reusable views under `components/`, backend
 
 ### Tests
 
-- [ ] T018 [P] [US3] Add CRUD/lifecycle cases to `tests/convex/projects.test.ts` after T013: auth denial for every query/mutation in this phase, defaults, stable slug after title edits, atomic validation, timestamp retention, archive vs. confirmed deletion of never-published drafts, and membership synchronization on taxonomy/category/status edits and deletion.
+- [X] T018 [P] [US3] Add CRUD/lifecycle cases to `tests/convex/projects.test.ts` after T013: auth denial for every query/mutation in this phase, defaults, stable slug after title edits, atomic validation, timestamp retention, archive vs. confirmed deletion of never-published drafts, and membership synchronization on taxonomy/category/status edits and deletion.
 
 ### Implementation
 
-- [ ] T019 [US3] Implement `adminList`, `adminGet`, `adminCreate`, `adminUpdate`, `adminSetStatus`, and `adminRemove` in `convex/projects.ts` after T014 and T007. Call `requireAdmin` first, check slug uniqueness using `by_slug` in the write transaction, keep the slug unchanged on title-only edits, use `convex/lib/ordering.ts` for last position, synchronize memberships atomically, stamp first `publishedAt`, and audit each successful write once through `convex/lib/audit.ts`. Only a never-published draft can be hard-deleted with confirmation; previously published projects are archived. US4 adds attachment deletion and publication gates.
-- [ ] T020 [P] [US3] Build `components/admin/projects/project-form.tsx` after T003/T005/T007: all authoring fields, slug suggestion/editing, taxonomy controls, per-field errors without dropping input, and formatted description/objectives/architecture live preview without a save. Do not add a full-page preview route (FR-040).
-- [ ] T021 [US3] Implement `app/admin/projects/page.tsx` after T019: list every status, indexed status filter, clear status/stage/featured labels, and appropriate archive or named delete confirmation.
-- [ ] T022 [US3] Implement `app/admin/projects/new/page.tsx` and `app/admin/projects/[id]/page.tsx` after T019/T020: save drafts, edit, change status, and confirm removal where appropriate. Inherit `app/admin/layout.tsx` access gate and `noindex`; leave room for US4's image panel.
-- [ ] T023 [US3] Add the Projects entry to `components/admin/admin-sidebar.tsx` after T021/T022. Add the taxonomy links in T037 once their pages exist.
+- [X] T019 [US3] Implement `adminList`, `adminGet`, `adminCreate`, `adminUpdate`, `adminSetStatus`, and `adminRemove` in `convex/projects.ts` after T014 and T007. Call `requireAdmin` first, check slug uniqueness using `by_slug` in the write transaction, keep the slug unchanged on title-only edits, use `convex/lib/ordering.ts` for last position, synchronize memberships atomically, stamp first `publishedAt`, and audit each successful write once through `convex/lib/audit.ts`. Only a never-published draft can be hard-deleted with confirmation; previously published projects are archived. US4 adds attachment deletion and publication gates.
+- [X] T020 [P] [US3] Build `components/admin/projects/project-form.tsx` after T003/T005/T007: all authoring fields, slug suggestion/editing, taxonomy controls, per-field errors without dropping input, and formatted description/objectives/architecture live preview without a save. Do not add a full-page preview route (FR-040).
+- [X] T021 [US3] Implement `app/admin/projects/page.tsx` after T019: list every status, indexed status filter, clear status/stage/featured labels, and appropriate archive or named delete confirmation.
+- [X] T022 [US3] Implement `app/admin/projects/new/page.tsx` and `app/admin/projects/[id]/page.tsx` after T019/T020: save drafts, edit, change status, and confirm removal where appropriate. Inherit `app/admin/layout.tsx` access gate and `noindex`; leave room for US4's image panel.
+- [X] T023 [US3] Add the Projects entry to `components/admin/admin-sidebar.tsx` after T021/T022. Add the taxonomy links in T037 once their pages exist.
 
 ## Phase 6: User Story 4 - Admin manages project images (P1)
 
@@ -126,13 +126,13 @@ App Router routes live under `app/`, reusable views under `components/`, backend
 
 ### Tests
 
-- [ ] T034 [P] [US6] Add auth, name/slug uniqueness, indexed all-status usage refusal, successful unused deletion, and category-neighbor reorder cases in `tests/convex/projectCategories.test.ts` and `tests/convex/projectTechnologies.test.ts`.
+- [X] T034 [P] [US6] Add auth, name/slug uniqueness, indexed all-status usage refusal, successful unused deletion, and category-neighbor reorder cases in `tests/convex/projectCategories.test.ts` and `tests/convex/projectTechnologies.test.ts`.
 
 ### Implementation
 
-- [ ] T035 [P] [US6] After T007, implement category writes in `convex/projectCategories.ts`: `requireAdmin`, trimmed 1–60 character unique name and lowercase hyphenated slug via `by_nameKey`/`by_slug`, category ordering, four status-prefixed usage lookups via `by_status_categoryId`, and one audit record on success.
-- [ ] T036 [P] [US6] After T007, implement technology writes in `convex/projectTechnologies.ts`: `requireAdmin`, trimmed 1–60 character unique name and lowercase hyphenated slug via `by_nameKey`/`by_slug`, any-status usage lookup via memberships `by_technologyId`, no project scan, and one audit record on success.
-- [ ] T037 [US6] After T023/T035/T036, add `components/admin/projects/category-technology-form.tsx`, `app/admin/projects/categories/page.tsx`, and `app/admin/projects/technologies/page.tsx`; expose them in `components/admin/admin-sidebar.tsx`. Include category reorder, clear in-use errors and named delete confirmation. Technology display stays alphabetical.
+- [X] T035 [P] [US6] After T007, implement category writes in `convex/projectCategories.ts`: `requireAdmin`, trimmed 1–60 character unique name and lowercase hyphenated slug via `by_nameKey`/`by_slug`, category ordering, four status-prefixed usage lookups via `by_status_categoryId`, and one audit record on success.
+- [X] T036 [P] [US6] After T007, implement technology writes in `convex/projectTechnologies.ts`: `requireAdmin`, trimmed 1–60 character unique name and lowercase hyphenated slug via `by_nameKey`/`by_slug`, any-status usage lookup via memberships `by_technologyId`, no project scan, and one audit record on success.
+- [X] T037 [US6] After T023/T035/T036, add `components/admin/projects/category-technology-form.tsx`, `app/admin/projects/categories/page.tsx`, and `app/admin/projects/technologies/page.tsx`; expose them in `components/admin/admin-sidebar.tsx`. Include category reorder, clear in-use errors and named delete confirmation. Technology display stays alphabetical.
 
 ## Phase 9: User Story 7 - Admin orders and features projects (P2)
 

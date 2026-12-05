@@ -1,7 +1,22 @@
-import { v } from "convex/values";
-import { query } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { sortProjects } from "../lib/projects/sort";
+import { blankToUndefined, changedFieldNames, keepOrClear, keepOrTrim } from "./lib/adminEntries";
+import { writeAudit } from "./lib/audit";
+import { requireAdmin } from "./lib/auth";
+import { listInAdminOrder, nextSortOrder } from "./lib/ordering";
+import { deleteMemberships, syncMemberships } from "./lib/projectMemberships";
+import { slugify } from "./lib/slugs";
+import {
+  projectStage,
+  requireCategory,
+  requireTechnologies,
+  status,
+  throwFieldError,
+  validateProjectFields,
+  type ProjectFields,
+} from "./lib/validators";
 
 type Taxonomy = { slug: string; name: string };
 
@@ -143,5 +158,266 @@ export const listPublished = query({
       },
       activeFilters: { categorySlug: null as string | null, technologySlugs: [] as string[] },
     };
+  },
+});
+
+async function requireProject(ctx: MutationCtx, id: Id<"projects">) {
+  const project = await ctx.db.get(id);
+  if (project === null) {
+    throwFieldError("id", "was not found");
+  }
+  return project;
+}
+
+// Checked inside the writing transaction so two saves cannot claim the same address.
+async function assertSlugAvailable(ctx: MutationCtx, slug: string, ownId?: Id<"projects">) {
+  const taken = await ctx.db
+    .query("projects")
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .first();
+  if (taken !== null && taken._id !== ownId) {
+    throwFieldError("slug", "is already used by another project");
+  }
+}
+
+const optionalText = {
+  objectives: v.optional(v.string()),
+  architecture: v.optional(v.string()),
+  repoUrl: v.optional(v.string()),
+  liveUrl: v.optional(v.string()),
+  documentationUrl: v.optional(v.string()),
+  releaseInfo: v.optional(v.string()),
+};
+
+export const adminList = query({
+  args: { status: v.optional(status) },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    return await listInAdminOrder(ctx, "projects", args.status);
+  },
+});
+
+export const adminGet = query({
+  args: { id: v.id("projects") },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    return await ctx.db.get(args.id);
+  },
+});
+
+export const adminCreate = mutation({
+  args: {
+    title: v.string(),
+    summary: v.string(),
+    description: v.string(),
+    stage: projectStage,
+    categoryId: v.id("projectCategories"),
+    slug: v.optional(v.string()),
+    features: v.optional(v.array(v.string())),
+    technologyIds: v.optional(v.array(v.id("projectTechnologies"))),
+    ...optionalText,
+  },
+  handler: async (ctx, args) => {
+    const actorId = await requireAdmin(ctx);
+
+    const title = args.title.trim();
+    const fields: ProjectFields = {
+      title,
+      slug: blankToUndefined(args.slug) ?? slugify(title),
+      summary: args.summary.trim(),
+      description: args.description.trim(),
+      objectives: blankToUndefined(args.objectives),
+      features: (args.features ?? []).map((feature) => feature.trim()),
+      architecture: blankToUndefined(args.architecture),
+      repoUrl: blankToUndefined(args.repoUrl),
+      liveUrl: blankToUndefined(args.liveUrl),
+      documentationUrl: blankToUndefined(args.documentationUrl),
+      releaseInfo: blankToUndefined(args.releaseInfo),
+    };
+    const technologyIds = args.technologyIds ?? [];
+
+    validateProjectFields(fields);
+    await requireCategory(ctx, args.categoryId);
+    await requireTechnologies(ctx, technologyIds);
+    await assertSlugAvailable(ctx, fields.slug);
+
+    const id = await ctx.db.insert("projects", {
+      ...fields,
+      stage: args.stage,
+      categoryId: args.categoryId,
+      technologyIds,
+      featured: false,
+      sortOrder: await nextSortOrder(ctx, "projects"),
+      status: "draft",
+      updatedAt: Date.now(),
+    });
+    const created = await ctx.db.get(id);
+    if (created === null) {
+      throwFieldError("id", "was not found");
+    }
+    await syncMemberships(ctx, created);
+    await writeAudit(ctx, {
+      actorId,
+      action: "projects.create",
+      entityTable: "projects",
+      entityId: id,
+      changedFields: [
+        ...Object.keys(fields).filter(
+          (field) => fields[field as keyof ProjectFields] !== undefined,
+        ),
+        "stage",
+        "categoryId",
+        "technologyIds",
+        "featured",
+        "sortOrder",
+        "status",
+      ],
+    });
+    return created;
+  },
+});
+
+export const adminUpdate = mutation({
+  args: {
+    id: v.id("projects"),
+    title: v.optional(v.string()),
+    slug: v.optional(v.string()),
+    summary: v.optional(v.string()),
+    description: v.optional(v.string()),
+    stage: v.optional(projectStage),
+    categoryId: v.optional(v.id("projectCategories")),
+    features: v.optional(v.array(v.string())),
+    technologyIds: v.optional(v.array(v.id("projectTechnologies"))),
+    ...optionalText,
+  },
+  handler: async (ctx, args) => {
+    const actorId = await requireAdmin(ctx);
+    const existing = await requireProject(ctx, args.id);
+
+    // Every key is listed, even when unset, so clearing an optional field shows up as a change.
+    const next = {
+      title: keepOrTrim(args.title, existing.title),
+      // The address only changes when one is supplied, so retitling never moves a public URL.
+      slug: keepOrTrim(args.slug, existing.slug),
+      summary: keepOrTrim(args.summary, existing.summary),
+      description: keepOrTrim(args.description, existing.description),
+      objectives: keepOrClear(args.objectives, existing.objectives),
+      features: args.features?.map((feature) => feature.trim()) ?? existing.features,
+      architecture: keepOrClear(args.architecture, existing.architecture),
+      repoUrl: keepOrClear(args.repoUrl, existing.repoUrl),
+      liveUrl: keepOrClear(args.liveUrl, existing.liveUrl),
+      documentationUrl: keepOrClear(args.documentationUrl, existing.documentationUrl),
+      releaseInfo: keepOrClear(args.releaseInfo, existing.releaseInfo),
+      stage: args.stage ?? existing.stage,
+      categoryId: args.categoryId ?? existing.categoryId,
+      technologyIds: args.technologyIds ?? existing.technologyIds,
+    };
+
+    validateProjectFields(next);
+    if (args.categoryId !== undefined) {
+      await requireCategory(ctx, args.categoryId);
+    }
+    if (args.technologyIds !== undefined) {
+      await requireTechnologies(ctx, args.technologyIds);
+    }
+    if (next.slug !== existing.slug) {
+      await assertSlugAvailable(ctx, next.slug, existing._id);
+    }
+
+    await ctx.db.patch(args.id, { ...next, updatedAt: Date.now() });
+    const updated = await ctx.db.get(args.id);
+    if (updated === null) {
+      throwFieldError("id", "was not found");
+    }
+    await syncMemberships(ctx, updated);
+    await writeAudit(ctx, {
+      actorId,
+      action: "projects.update",
+      entityTable: "projects",
+      entityId: args.id,
+      changedFields: changedFieldNames(existing, next),
+    });
+    return updated;
+  },
+});
+
+export const adminSetStatus = mutation({
+  args: { id: v.id("projects"), status },
+  handler: async (ctx, args) => {
+    const actorId = await requireAdmin(ctx);
+    const existing = await requireProject(ctx, args.id);
+    const stampsPublishedAt = args.status === "published" && existing.publishedAt === undefined;
+
+    const changedFields: string[] = [];
+    if (existing.status !== args.status) {
+      changedFields.push("status");
+    }
+    if (stampsPublishedAt) {
+      changedFields.push("publishedAt");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(args.id, {
+      status: args.status,
+      publishedAt: stampsPublishedAt ? now : existing.publishedAt,
+      updatedAt: now,
+    });
+    const updated = await ctx.db.get(args.id);
+    if (updated === null) {
+      throwFieldError("id", "was not found");
+    }
+    await syncMemberships(ctx, updated);
+    await writeAudit(ctx, {
+      actorId,
+      action: "projects.setStatus",
+      entityTable: "projects",
+      entityId: args.id,
+      changedFields,
+    });
+    return updated;
+  },
+});
+
+// Only a never-published draft can be deleted for good, and only when confirmed. Anything that
+// was ever public, or is not a draft, is archived so it stays restorable.
+export const adminRemove = mutation({
+  args: { id: v.id("projects"), confirmDelete: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
+    const actorId = await requireAdmin(ctx);
+    const project = await requireProject(ctx, args.id);
+
+    if (project.status === "archived") {
+      throw new ConvexError({ field: "status", message: "is already archived" });
+    }
+
+    if (project.status === "draft" && project.publishedAt === undefined) {
+      if (args.confirmDelete !== true) {
+        throw new ConvexError({
+          field: "confirmDelete",
+          message: "is required to permanently delete a draft",
+        });
+      }
+      await deleteMemberships(ctx, project._id);
+      await ctx.db.delete(project._id);
+      await writeAudit(ctx, {
+        actorId,
+        action: "projects.delete",
+        entityTable: "projects",
+        entityId: project._id,
+        changedFields: ["_deleted"],
+      });
+      return { deleted: true as const };
+    }
+
+    await ctx.db.patch(project._id, { status: "archived", updatedAt: Date.now() });
+    await syncMemberships(ctx, { ...project, status: "archived" });
+    await writeAudit(ctx, {
+      actorId,
+      action: "projects.archive",
+      entityTable: "projects",
+      entityId: project._id,
+      changedFields: ["status"],
+    });
+    return { archived: true as const };
   },
 });

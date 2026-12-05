@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import schema from "../../convex/schema";
-import { modules, type Status, type TestConvex } from "./helpers/admin-contract";
+import {
+  adminTest,
+  auditRows,
+  modules,
+  must,
+  OTHER_ID,
+  useAdminAllowList,
+  type Status,
+  type TestConvex,
+} from "./helpers/admin-contract";
 
 type SeedProject = {
   title: string;
@@ -407,5 +416,592 @@ describe("projects.listPublishedSlugs", () => {
   it("works without an identity", async () => {
     const t = convexTest(schema, modules);
     await expect(t.query(api.projects.listPublishedSlugs, {})).resolves.toEqual([]);
+  });
+});
+
+describe("projects admin CRUD and lifecycle", () => {
+  useAdminAllowList();
+
+  async function setup() {
+    const t = adminTest();
+    const web = await seedCategory(t, "Web", 0);
+    const library = await seedCategory(t, "Library", 1);
+    const react = await seedTechnology(t, "React");
+    const convex = await seedTechnology(t, "Convex");
+    const astro = await seedTechnology(t, "Astro");
+    const valid = {
+      title: "Portfolio Site",
+      summary: "A personal site",
+      description: "# About\n\nPrivate-description-text",
+      stage: "in-progress" as const,
+      categoryId: web,
+    };
+    return { t, web, library, react, convex, astro, valid };
+  }
+
+  const memberships = async (t: TestConvex, projectId?: Id<"projects">) => {
+    const rows = await t.run(
+      async (ctx) => await ctx.db.query("projectTechnologyMemberships").collect(),
+    );
+    return rows.filter((row) => projectId === undefined || row.projectId === projectId);
+  };
+  const projectRows = async (t: TestConvex) =>
+    await t.run(async (ctx) => await ctx.db.query("projects").collect());
+  const actions = async (t: TestConvex) => (await auditRows(t)).map((row) => row.action);
+
+  describe("authorization", () => {
+    it.each([
+      ["signed-out", undefined, "Unauthenticated"],
+      ["non-admin", OTHER_ID, "Forbidden"],
+    ] as const)("denies a %s caller for every admin function", async (_who, subject, error) => {
+      const { t: admin, web, valid } = await setup();
+      const id = await seedProject(admin, { title: "Seeded", status: "draft", categoryId: web });
+      const base = convexTest(schema, modules);
+      const caller = subject === undefined ? base : base.withIdentity({ subject });
+      const before = await projectRows(admin);
+
+      await expect(caller.query(api.projects.adminList, {})).rejects.toThrow(error);
+      await expect(caller.query(api.projects.adminGet, { id })).rejects.toThrow(error);
+      await expect(caller.mutation(api.projects.adminCreate, valid)).rejects.toThrow(error);
+      await expect(
+        caller.mutation(api.projects.adminUpdate, { id, title: "Changed" }),
+      ).rejects.toThrow(error);
+      await expect(
+        caller.mutation(api.projects.adminSetStatus, { id, status: "published" }),
+      ).rejects.toThrow(error);
+      await expect(
+        caller.mutation(api.projects.adminRemove, { id, confirmDelete: true }),
+      ).rejects.toThrow(error);
+
+      expect(await projectRows(admin)).toEqual(before);
+      expect(await auditRows(admin)).toHaveLength(0);
+    });
+  });
+
+  describe("adminCreate", () => {
+    it("creates a non-featured draft with a proposed slug, appended after the last position", async () => {
+      const { t, web, react, valid } = await setup();
+      await seedProject(t, {
+        title: "Existing",
+        status: "published",
+        sortOrder: 7,
+        categoryId: web,
+      });
+
+      const created = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react] }),
+      );
+      expect(created).toMatchObject({
+        title: "Portfolio Site",
+        slug: "portfolio-site",
+        status: "draft",
+        featured: false,
+        sortOrder: 8,
+        features: [],
+        technologyIds: [react],
+      });
+      expect(created.publishedAt).toBeUndefined();
+      await expect(
+        t.query(api.projects.getPublishedBySlug, { slug: "portfolio-site" }),
+      ).resolves.toBeNull();
+    });
+
+    it("trims fields, clears blank optional values, and keeps an explicit slug", async () => {
+      const { t, valid } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, {
+          ...valid,
+          title: "  Padded  ",
+          slug: " custom-slug ",
+          objectives: "   ",
+          repoUrl: " https://github.com/example/repo ",
+          features: [" One ", "Two"],
+        }),
+      );
+      expect(created).toMatchObject({
+        title: "Padded",
+        slug: "custom-slug",
+        repoUrl: "https://github.com/example/repo",
+        features: ["One", "Two"],
+      });
+      expect(created.objectives).toBeUndefined();
+    });
+
+    it("creates the technology memberships mirroring the draft status and category", async () => {
+      const { t, web, react, convex, valid } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react, convex] }),
+      );
+      const rows = await memberships(t, created._id);
+      expect(rows.map((row) => row.technologyId).sort()).toEqual([convex, react].sort());
+      for (const row of rows) {
+        expect(row).toMatchObject({ categoryId: web, status: "draft" });
+      }
+    });
+
+    it("rejects a duplicate slug without storing anything", async () => {
+      const { t, valid } = await setup();
+      await t.mutation(api.projects.adminCreate, valid);
+
+      await expect(t.mutation(api.projects.adminCreate, valid)).rejects.toThrow("slug");
+      await expect(
+        t.mutation(api.projects.adminCreate, { ...valid, title: "Other", slug: "portfolio-site" }),
+      ).rejects.toThrow("already used");
+      expect(await projectRows(t)).toHaveLength(1);
+      expect(await actions(t)).toEqual(["projects.create"]);
+    });
+
+    it("never invents a collision suffix for a proposed slug", async () => {
+      const { t, valid } = await setup();
+      await seedProject(t, {
+        title: "Taken",
+        slug: "portfolio-site",
+        status: "archived",
+        categoryId: valid.categoryId,
+      });
+      await expect(t.mutation(api.projects.adminCreate, valid)).rejects.toThrow("slug");
+    });
+
+    it.each([
+      ["a blank title", { title: "  " }, "title"],
+      ["an over-length title", { title: "x".repeat(161) }, "title"],
+      ["a title that cannot become a slug", { title: "日本語" }, "slug"],
+      ["an invalid slug", { slug: "Not Valid" }, "slug"],
+      ["a blank summary", { summary: "" }, "summary"],
+      ["an over-length summary", { summary: "x".repeat(301) }, "summary"],
+      ["a blank description", { description: " " }, "description"],
+      ["an over-length description", { description: "x".repeat(20_001) }, "description"],
+      ["over-length objectives", { objectives: "x".repeat(5_001) }, "objectives"],
+      ["over-length architecture", { architecture: "x".repeat(10_001) }, "architecture"],
+      ["over-length release info", { releaseInfo: "x".repeat(301) }, "releaseInfo"],
+      ["more than 20 features", { features: Array.from({ length: 21 }, () => "f") }, "features"],
+      ["a blank feature", { features: ["ok", " "] }, "features[1]"],
+      ["an over-length feature", { features: ["x".repeat(201)] }, "features[0]"],
+      ["a non-https repository link", { repoUrl: "http://example.com" }, "repoUrl"],
+      ["an unparseable live link", { liveUrl: "not a url" }, "liveUrl"],
+      [
+        "a script documentation link",
+        { documentationUrl: "javascript:alert(1)" },
+        "documentationUrl",
+      ],
+    ])("rejects %s and stores nothing", async (_name, override, field) => {
+      const { t, react, valid } = await setup();
+      await expect(
+        t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react], ...override }),
+      ).rejects.toThrow(field);
+      expect(await projectRows(t)).toHaveLength(0);
+      expect(await memberships(t)).toHaveLength(0);
+      expect(await auditRows(t)).toHaveLength(0);
+    });
+
+    it("rejects a missing category, a missing technology, and a repeated technology", async () => {
+      const { t, valid, react } = await setup();
+      const gone = await t.run(async (ctx) => {
+        const id = await ctx.db.insert("projectCategories", {
+          name: "Gone",
+          nameKey: "gone",
+          slug: "gone",
+          sortOrder: 9,
+        });
+        await ctx.db.delete(id);
+        return id;
+      });
+      const goneTech = await t.run(async (ctx) => {
+        const id = await ctx.db.insert("projectTechnologies", {
+          name: "Gone",
+          nameKey: "gone",
+          slug: "gone",
+        });
+        await ctx.db.delete(id);
+        return id;
+      });
+
+      await expect(
+        t.mutation(api.projects.adminCreate, { ...valid, categoryId: gone }),
+      ).rejects.toThrow("categoryId");
+      await expect(
+        t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [goneTech] }),
+      ).rejects.toThrow("technologyIds");
+      await expect(
+        t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react, react] }),
+      ).rejects.toThrow("technologyIds");
+      expect(await projectRows(t)).toHaveLength(0);
+      expect(await auditRows(t)).toHaveLength(0);
+    });
+  });
+
+  describe("adminUpdate", () => {
+    it("keeps the slug when only the title changes", async () => {
+      const { t, valid } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      const updated = must(
+        await t.mutation(api.projects.adminUpdate, { id: created._id, title: "Renamed Entirely" }),
+      );
+      expect(updated).toMatchObject({ title: "Renamed Entirely", slug: "portfolio-site" });
+    });
+
+    it("changes the slug only when one is supplied, and rejects a taken or invalid one", async () => {
+      const { t, valid, web } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      await seedProject(t, { title: "Other", slug: "other", status: "draft", categoryId: web });
+
+      await expect(
+        t.mutation(api.projects.adminUpdate, { id: created._id, slug: "other" }),
+      ).rejects.toThrow("already used");
+      await expect(
+        t.mutation(api.projects.adminUpdate, { id: created._id, slug: "Bad Slug" }),
+      ).rejects.toThrow("slug");
+      // Resubmitting its own address is not a conflict.
+      await t.mutation(api.projects.adminUpdate, { id: created._id, slug: "portfolio-site" });
+      const moved = must(
+        await t.mutation(api.projects.adminUpdate, { id: created._id, slug: "new-address" }),
+      );
+      expect(moved.slug).toBe("new-address");
+    });
+
+    it("changes only supplied fields, clears blank optional ones, and keeps status and order", async () => {
+      const { t, valid } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, {
+          ...valid,
+          objectives: "Goals",
+          repoUrl: "https://github.com/example/repo",
+        }),
+      );
+
+      const updated = must(
+        await t.mutation(api.projects.adminUpdate, {
+          id: created._id,
+          summary: "New summary",
+          objectives: "  ",
+          stage: "released",
+        }),
+      );
+      expect(updated).toMatchObject({
+        summary: "New summary",
+        stage: "released",
+        description: created.description,
+        repoUrl: "https://github.com/example/repo",
+        status: "draft",
+        sortOrder: created.sortOrder,
+      });
+      expect(updated.objectives).toBeUndefined();
+    });
+
+    it.each([
+      ["an emptied title", { title: "" }, "title"],
+      ["an over-length summary", { summary: "x".repeat(301) }, "summary"],
+      ["an insecure link", { repoUrl: "http://example.com" }, "repoUrl"],
+      ["too many features", { features: Array.from({ length: 21 }, () => "f") }, "features"],
+    ])("rejects %s and leaves the project untouched", async (_name, override, field) => {
+      const { t, valid, react } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react] }),
+      );
+      const projectsBefore = await projectRows(t);
+      const membershipsBefore = await memberships(t);
+      const auditBefore = await auditRows(t);
+
+      await expect(
+        t.mutation(api.projects.adminUpdate, { id: created._id, ...override }),
+      ).rejects.toThrow(field);
+      expect(await projectRows(t)).toEqual(projectsBefore);
+      expect(await memberships(t)).toEqual(membershipsBefore);
+      expect(await auditRows(t)).toEqual(auditBefore);
+    });
+
+    it("applies nothing when one of several changes is invalid", async () => {
+      const { t, valid, library, react } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      const before = await projectRows(t);
+
+      await expect(
+        t.mutation(api.projects.adminUpdate, {
+          id: created._id,
+          summary: "Valid change",
+          categoryId: library,
+          technologyIds: [react],
+          liveUrl: "ftp://example.com",
+        }),
+      ).rejects.toThrow("liveUrl");
+      expect(await projectRows(t)).toEqual(before);
+      expect(await memberships(t)).toHaveLength(0);
+    });
+
+    it("rejects a missing category or technology without changes", async () => {
+      const { t, valid } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      const goneCategory = await t.run(async (ctx) => {
+        const id = await ctx.db.insert("projectCategories", {
+          name: "Gone",
+          nameKey: "gone",
+          slug: "gone",
+          sortOrder: 9,
+        });
+        await ctx.db.delete(id);
+        return id;
+      });
+      const before = await projectRows(t);
+
+      await expect(
+        t.mutation(api.projects.adminUpdate, { id: created._id, categoryId: goneCategory }),
+      ).rejects.toThrow("categoryId");
+      expect(await projectRows(t)).toEqual(before);
+    });
+
+    it("rejects an unknown project", async () => {
+      const { t, web } = await setup();
+      const id = await seedProject(t, { title: "Gone", status: "draft", categoryId: web });
+      await t.run(async (ctx) => await ctx.db.delete(id));
+      await expect(t.mutation(api.projects.adminUpdate, { id, title: "x" })).rejects.toThrow("id");
+    });
+  });
+
+  describe("adminList and adminGet", () => {
+    it("lists every status in admin order and filters through the status index", async () => {
+      const { t, web } = await setup();
+      const late = await seedProject(t, {
+        title: "Late",
+        status: "archived",
+        sortOrder: 4,
+        categoryId: web,
+      });
+      const tieA = await seedProject(t, {
+        title: "Tie A",
+        status: "published",
+        sortOrder: 1,
+        categoryId: web,
+      });
+      const tieB = await seedProject(t, {
+        title: "Tie B",
+        status: "draft",
+        sortOrder: 1,
+        categoryId: web,
+      });
+      const first = await seedProject(t, {
+        title: "First",
+        status: "review",
+        sortOrder: 0,
+        categoryId: web,
+      });
+
+      const ids = async (status?: Status) =>
+        (await t.query(api.projects.adminList, status ? { status } : {})).map((row) => row._id);
+      expect(await ids()).toEqual([first, tieA, tieB, late]);
+      expect(await ids("published")).toEqual([tieA]);
+      expect(await ids("draft")).toEqual([tieB]);
+      expect(await ids("review")).toEqual([first]);
+      expect(await ids("archived")).toEqual([late]);
+    });
+
+    it("returns the full document, or null when it does not exist", async () => {
+      const { t, valid } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      await expect(t.query(api.projects.adminGet, { id: created._id })).resolves.toEqual(created);
+
+      await t.mutation(api.projects.adminRemove, { id: created._id, confirmDelete: true });
+      await expect(t.query(api.projects.adminGet, { id: created._id })).resolves.toBeNull();
+    });
+  });
+
+  describe("adminSetStatus", () => {
+    it("moves visibility with the status and stamps publishedAt once", async () => {
+      const { t, valid } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      const read = async () =>
+        await t.query(api.projects.getPublishedBySlug, { slug: "portfolio-site" });
+      const setStatus = async (status: Status) =>
+        must(await t.mutation(api.projects.adminSetStatus, { id: created._id, status }));
+
+      expect((await setStatus("review")).publishedAt).toBeUndefined();
+      expect(await read()).toBeNull();
+
+      const published = await setStatus("published");
+      expect(typeof published.publishedAt).toBe("number");
+      expect(await read()).not.toBeNull();
+
+      const stamp = published.publishedAt;
+      expect((await setStatus("archived")).publishedAt).toBe(stamp);
+      expect(await read()).toBeNull();
+      expect((await setStatus("draft")).publishedAt).toBe(stamp);
+      expect((await setStatus("published")).publishedAt).toBe(stamp);
+      expect(await read()).not.toBeNull();
+    });
+
+    it("keeps membership status in step with every status change", async () => {
+      const { t, valid, react } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react] }),
+      );
+
+      for (const status of ["published", "review", "archived", "draft"] as const) {
+        await t.mutation(api.projects.adminSetStatus, { id: created._id, status });
+        const rows = await memberships(t, created._id);
+        expect(rows.map((row) => row.status)).toEqual([status]);
+      }
+    });
+  });
+
+  describe("adminRemove", () => {
+    it("rejects an unconfirmed never-published draft without changing it", async () => {
+      const { t, valid } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      const before = await projectRows(t);
+
+      await expect(t.mutation(api.projects.adminRemove, { id: created._id })).rejects.toThrow(
+        "confirmDelete",
+      );
+      await expect(
+        t.mutation(api.projects.adminRemove, { id: created._id, confirmDelete: false }),
+      ).rejects.toThrow("confirmDelete");
+      expect(await projectRows(t)).toEqual(before);
+      expect(await actions(t)).toEqual(["projects.create"]);
+    });
+
+    it("permanently deletes a confirmed never-published draft with its memberships", async () => {
+      const { t, valid, react, convex } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react, convex] }),
+      );
+      const other = must(
+        await t.mutation(api.projects.adminCreate, {
+          ...valid,
+          title: "Keep",
+          technologyIds: [react],
+        }),
+      );
+
+      await expect(
+        t.mutation(api.projects.adminRemove, { id: created._id, confirmDelete: true }),
+      ).resolves.toEqual({ deleted: true });
+      expect(await projectRows(t).then((rows) => rows.map((row) => row._id))).toEqual([other._id]);
+      expect((await memberships(t)).map((row) => row.projectId)).toEqual([other._id]);
+    });
+
+    it.each([
+      ["a never-published review project", "review", false],
+      ["a formerly published project returned to draft", "draft", true],
+      ["a published project", "published", true],
+    ] as const)("archives %s even when deletion is confirmed", async (_name, status, published) => {
+      const { t, valid, react } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react] }),
+      );
+      if (published) {
+        await t.mutation(api.projects.adminSetStatus, { id: created._id, status: "published" });
+      }
+      const current = must(
+        await t.mutation(api.projects.adminSetStatus, { id: created._id, status }),
+      );
+
+      await expect(
+        t.mutation(api.projects.adminRemove, { id: created._id, confirmDelete: true }),
+      ).resolves.toEqual({ archived: true });
+      const archived = must(await t.query(api.projects.adminGet, { id: created._id }));
+      expect(archived.status).toBe("archived");
+      expect(archived.publishedAt).toBe(current.publishedAt);
+      expect((await memberships(t, created._id)).map((row) => row.status)).toEqual(["archived"]);
+      await expect(
+        t.query(api.projects.getPublishedBySlug, { slug: "portfolio-site" }),
+      ).resolves.toBeNull();
+    });
+
+    it("rejects an already archived project and keeps it restorable", async () => {
+      const { t, valid } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      await t.mutation(api.projects.adminSetStatus, { id: created._id, status: "published" });
+      await t.mutation(api.projects.adminRemove, { id: created._id });
+      const auditCount = (await auditRows(t)).length;
+
+      await expect(
+        t.mutation(api.projects.adminRemove, { id: created._id, confirmDelete: true }),
+      ).rejects.toThrow("already archived");
+      expect(await auditRows(t)).toHaveLength(auditCount);
+
+      const restored = must(
+        await t.mutation(api.projects.adminSetStatus, { id: created._id, status: "draft" }),
+      );
+      expect(restored.status).toBe("draft");
+      expect(restored.publishedAt).toBeDefined();
+    });
+  });
+
+  describe("membership synchronization", () => {
+    it("adds, removes, and re-points memberships when technologies and category change", async () => {
+      const { t, valid, web, library, react, convex, astro } = await setup();
+      const created = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react, convex] }),
+      );
+      await t.mutation(api.projects.adminSetStatus, { id: created._id, status: "published" });
+
+      await t.mutation(api.projects.adminUpdate, {
+        id: created._id,
+        technologyIds: [convex, astro],
+      });
+      let rows = await memberships(t, created._id);
+      expect(rows.map((row) => row.technologyId).sort()).toEqual([astro, convex].sort());
+      expect(rows.every((row) => row.status === "published" && row.categoryId === web)).toBe(true);
+
+      await t.mutation(api.projects.adminUpdate, { id: created._id, categoryId: library });
+      rows = await memberships(t, created._id);
+      expect(rows).toHaveLength(2);
+      expect(rows.every((row) => row.categoryId === library)).toBe(true);
+
+      await t.mutation(api.projects.adminUpdate, { id: created._id, technologyIds: [] });
+      expect(await memberships(t, created._id)).toHaveLength(0);
+    });
+
+    it("leaves other projects' memberships untouched", async () => {
+      const { t, valid, react } = await setup();
+      const a = must(
+        await t.mutation(api.projects.adminCreate, { ...valid, technologyIds: [react] }),
+      );
+      const b = must(
+        await t.mutation(api.projects.adminCreate, {
+          ...valid,
+          title: "B",
+          technologyIds: [react],
+        }),
+      );
+      await t.mutation(api.projects.adminSetStatus, { id: a._id, status: "published" });
+
+      expect((await memberships(t, b._id)).map((row) => row.status)).toEqual(["draft"]);
+      expect((await memberships(t, a._id)).map((row) => row.status)).toEqual(["published"]);
+    });
+  });
+
+  describe("audit", () => {
+    it("writes exactly one record per successful mutation with the verified actor and no values", async () => {
+      const { t, valid } = await setup();
+      const created = must(await t.mutation(api.projects.adminCreate, valid));
+      const other = must(await t.mutation(api.projects.adminCreate, { ...valid, title: "Other" }));
+
+      await t.mutation(api.projects.adminUpdate, { id: created._id, summary: "Changed summary" });
+      await t.mutation(api.projects.adminSetStatus, { id: created._id, status: "published" });
+      await t.mutation(api.projects.adminRemove, { id: created._id });
+      await t.mutation(api.projects.adminRemove, { id: other._id, confirmDelete: true });
+
+      const rows = await auditRows(t);
+      expect(rows.map((row) => row.action)).toEqual([
+        "projects.create",
+        "projects.create",
+        "projects.update",
+        "projects.setStatus",
+        "projects.archive",
+        "projects.delete",
+      ]);
+      for (const row of rows) {
+        expect(row).toMatchObject({ actorId: "user_admin", entityTable: "projects" });
+      }
+      expect(rows[2].changedFields).toEqual(["summary"]);
+      expect(rows[3].changedFields).toEqual(["status", "publishedAt"]);
+      expect(rows[4].changedFields).toEqual(["status"]);
+      expect(rows[5].changedFields).toEqual(["_deleted"]);
+
+      const serialized = JSON.stringify(rows);
+      for (const value of ["Changed summary", "A personal site", "Private-description-text"]) {
+        expect(serialized).not.toContain(value);
+      }
+    });
   });
 });
